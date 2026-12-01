@@ -1,126 +1,85 @@
-import React, { useState } from 'react';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import AboutPlatform from './components/AboutPlatform';
-import Features from './components/Features';
-import CitizenJourney from './components/CitizenJourney';
-import Departments from './components/Departments';
-import AuthModal from './components/AuthModal';
-import Footer from './components/Footer';
-import { translations } from './utils/translations';
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import PublicLayout from './layouts/PublicLayout';
+import WorkspaceLayout from './layouts/WorkspaceLayout';
+import LandingPage from './pages/public/LandingPage';
+import TrackLookupPage from './pages/public/TrackLookupPage';
+import LoginPage from './pages/auth/LoginPage';
+import SignupPage from './pages/auth/SignupPage';
+import CitizenDashboard from './pages/citizen/CitizenDashboard';
+import LodgeGrievancePage from './pages/citizen/LodgeGrievancePage';
+import MyGrievancesPage from './pages/citizen/MyGrievancesPage';
+import GrievanceDetailPage from './pages/citizen/GrievanceDetailPage';
+import NotificationsPage from './pages/citizen/NotificationsPage';
+import StaffDashboard from './pages/staff/StaffDashboard';
+import StaffGrievancesPage from './pages/staff/StaffGrievancesPage';
+import StaffDepartmentsPage from './pages/staff/StaffDepartmentsPage';
 
-export default function App() {
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authRole, setAuthRole] = useState('citizen');
-  const [authIsRegister, setAuthIsRegister] = useState(false);
-  const [currentLang, setCurrentLang] = useState('en');
-  const [fontSize, setFontSize] = useState('base'); // 'sm', 'base', 'lg'
-  const [highContrast, setHighContrast] = useState(false);
-  const [user, setUser] = useState(null);
-
-  // Active translation dictionary
-  const t = translations[currentLang] || translations.en;
-
-  const handleOpenAuth = (role = 'citizen', isRegister = false) => {
-    setAuthRole(role);
-    setAuthIsRegister(isRegister);
-    setAuthModalOpen(true);
-  };
-
-  const handleLoginSuccess = (userData) => {
-    setUser(userData);
-  };
-
-  const handleSignOut = () => {
-    setUser(null);
-  };
-
-  // Dynamic root font scale style
-  const fontStyle = {
-    fontSize: fontSize === 'sm' ? '13px' : fontSize === 'lg' ? '18px' : '15px'
-  };
+function AnimatedRoutes() {
+  const location = useLocation();
 
   return (
-    <div 
-      style={fontStyle}
-      className={`min-full flex flex-col min-h-screen transition-all ${highContrast ? 'bg-black text-amber-300' : 'bg-slate-50 text-slate-900'}`}
-    >
-      
-      {/* Top Banner when user is logged in */}
-      {user && (
-        <div className="bg-[#0F2E5A] text-white px-4 py-2 text-xs flex justify-between items-center shadow-md border-b border-amber-400">
-          <div className="flex items-center space-x-2 font-semibold">
-            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
-            <span>Welcome, <strong>{user.name}</strong> ({user.role === 'officer' ? `Officer - ${user.department}` : 'Registered Citizen'})</span>
-          </div>
-          <button 
-            onClick={handleSignOut}
-            className="bg-slate-900 hover:bg-slate-950 px-3 py-1 rounded text-amber-300 font-bold border border-slate-700 transition"
-          >
-            Sign Out
-          </button>
-        </div>
-      )}
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        {/* Public Routes */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/track" element={<TrackLookupPage />} />
+        </Route>
 
-      {/* Main Header Component */}
-      <Header 
-        onOpenAuth={handleOpenAuth} 
-        currentLang={currentLang} 
-        setCurrentLang={setCurrentLang}
-        fontSize={fontSize}
-        setFontSize={setFontSize}
-        highContrast={highContrast}
-        setHighContrast={setHighContrast}
-        t={t}
-      />
+        {/* Auth Routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
 
-      {/* Landing Page Content */}
-      <main className="flex-1">
-        
-        {/* 1. Hero Section */}
-        <Hero 
-          onOpenAuth={handleOpenAuth} 
-          t={t}
-        />
+        {/* Citizen Workspace */}
+        <Route
+          path="/citizen"
+          element={
+            <ProtectedRoute allowedRoles={['citizen']}>
+              <WorkspaceLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<CitizenDashboard />} />
+          <Route path="lodge" element={<LodgeGrievancePage />} />
+          <Route path="grievances" element={<MyGrievancesPage />} />
+          <Route path="grievances/:id" element={<GrievanceDetailPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+        </Route>
 
-        {/* 2. About Platform Section */}
-        <AboutPlatform 
-          onOpenAuth={handleOpenAuth}
-          t={t}
-        />
+        {/* Officer & Admin Workspace */}
+        <Route
+          path="/staff"
+          element={
+            <ProtectedRoute allowedRoles={['officer', 'admin']}>
+              <WorkspaceLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<StaffDashboard />} />
+          <Route path="grievances" element={<StaffGrievancesPage />} />
+          <Route path="grievances/:id" element={<GrievanceDetailPage />} />
+          <Route path="departments" element={<StaffDepartmentsPage />} />
+        </Route>
 
-        {/* 3. Core Differentiators & Comparison Table */}
-        <Features 
-          t={t}
-        />
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AnimatePresence>
+  );
+}
 
-        {/* 4. Citizen Journey Workflow */}
-        <CitizenJourney 
-          t={t}
-        />
-
-        {/* 5. Supported Departments Knowledge Directory */}
-        <Departments 
-          t={t}
-        />
-
-      </main>
-
-      {/* Footer */}
-      <Footer 
-        t={t}
-      />
-
-      {/* Auth Modal for Login & Registration */}
-      <AuthModal 
-        isOpen={authModalOpen} 
-        onClose={() => setAuthModalOpen(false)} 
-        initialRole={authRole}
-        initialIsRegister={authIsRegister}
-        onLoginSuccess={handleLoginSuccess}
-        t={t}
-      />
-
-    </div>
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <BrowserRouter>
+          <AnimatedRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </MotionConfig>
   );
 }
