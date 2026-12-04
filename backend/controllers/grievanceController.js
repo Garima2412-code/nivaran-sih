@@ -3,12 +3,46 @@ const generateGrievanceId = require("../services/generateGrievanceId");
 const { analyzeGrievance } = require("../services/aiService");
 const asyncHandler = require("../middleware/asyncHandler");
 const ApiError = require("../middleware/apiError");
+const Department = require("../models/Department");
 
 // @route POST /api/grievances  (citizen)
+// @route POST /api/grievances/analyze
+// @desc Analyze a grievance without saving it
+ analyzeGrievancePreview = asyncHandler(async (req, res) => {
+  const { description, location } = req.body;
+
+  if (!description || description.trim().length < 10) {
+    throw new ApiError(400, "Please provide a description of at least 10 characters.");
+  }
+
+  const aiResult = await analyzeGrievance(description, location || {});
+
+  const departmentDoc = await Department.findOne({
+    $or: [
+      { name: aiResult.department },
+      { category: aiResult.department },
+      { name: aiResult.category },
+      { category: aiResult.category },
+    ],
+  });
+
+  res.json({
+    ...aiResult,
+    slaHours: departmentDoc?.slaHours ?? null,
+  });
+});
 const createGrievance = asyncHandler(async (req, res) => {
   const { title, description, location } = req.body;
 
   const aiResult = await analyzeGrievance(description);
+  const departmentDoc = await Department.findOne({
+  $or: [
+    { name: aiResult.department },
+    { category: aiResult.department },
+    { name: aiResult.category },
+    { category: aiResult.category },
+  ],
+});
 
   const grievance = await Grievance.create({
     grievanceId: generateGrievanceId(),
@@ -16,8 +50,8 @@ const createGrievance = asyncHandler(async (req, res) => {
     title,
     description,
     category: aiResult.category,
-    department: aiResult.department,
-    priority: aiResult.priority,
+    department: departmentDoc ? departmentDoc._id : null,
+    priority: (aiResult.priority || "MEDIUM").toLowerCase().replace(/^./, (char) => char.toUpperCase()),
     aiSummary: aiResult.summary,
     duplicateOf: aiResult.duplicateOf,
     slaRiskScore: aiResult.slaRiskScore,
@@ -97,6 +131,7 @@ const updateGrievanceStatus = asyncHandler(async (req, res) => {
 
 module.exports = {
   createGrievance,
+   analyzeGrievancePreview,
   getMyGrievances,
   getGrievanceById,
   getAllGrievances,

@@ -14,20 +14,32 @@ _PRIORITY_RANK = {p: i for i, p in enumerate(VALID_PRIORITIES)}  # LOW=0 ... CRI
 
 # Keyword groups, ordered from most to least severe. Each keyword is matched
 # as a whole-word/phrase, case-insensitively.
+
 _CRITICAL_KEYWORDS = [
-    r"open manhole", r"live wire", r"electrocut", r"gas leak", r"collapsed building",
-    r"building collaps", r"fire hazard", r"child(ren)? (fell|falling|almost fell)",
+    r"open manhole", r"live wire", r"electrocut", r"gas leak",
+    r"collapsed building", r"building collaps", r"fire hazard",
+    r"child(ren)? (fell|falling|almost fell)",
     r"near school", r"outside school", r"near a school", r"hospital",
     r"death", r"died", r"drowning", r"drown", r"life[- ]threatening",
     r"contaminated water", r"sewage (mixing|mixed) with drinking water",
+    r"transformer.*(spark|fire)|electrical.*(fire|spark)",
+    r"fallen power line|damaged live wire|exposed live wire",
 ]
 
 _HIGH_KEYWORDS = [
-    r"accident", r"almost fell", r"fell (down|into)", r"injur", r"leaking for \d+ days?",
-    r"leaking for (two|three|four|five|several) days?", r"no water supply",
-    r"overflow", r"blocked drain", r"road safety", r"safety risk", r"safety hazard",
+    r"accident", r"almost fell", r"fell (down|into|over)",
+    r"injur", r"leaking for \d+ days?",
+    r"leaking for (two|three|four|five|several) days?",
+    r"no water supply", r"overflow", r"blocked drain",
+    r"road safety", r"safety risk", r"safety hazard",
     r"dangerous", r"pothole", r"exposed wire",
+    r"power outage", r"power cut", r"power cutoff",
+    r"no electricity", r"no power", r"blackout",
+    r"electricity.*(cut|outage|interrupt)",
+    r"voltage fluctuat", r"transformer fault",
+    r"feeder fault", r"damaged power line",
 ]
+
 
 _MEDIUM_KEYWORDS = [
     r"not (been )?collected", r"not working", r"illegal dumping", r"garbage",

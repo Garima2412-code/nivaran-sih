@@ -1,5 +1,11 @@
 import api from './api';
-
+export async function analyzeGrievancePreview({ description, location }) {
+  const { data } = await api.post('/api/grievances/analyze', {
+    description: description.trim(),
+    location: location || {},
+  });
+  return data;
+}
 export async function createGrievance({ title, description, location }) {
   const payload = {
     title: title.trim(),

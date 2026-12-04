@@ -10,17 +10,16 @@ import FinalCtaSection from '../../components/landing/FinalCtaSection';
 import { pageTransition } from '../../utils/motion';
 
 export default function LandingPage() {
-  const outlet = useOutletContext();
-  const lang = outlet?.lang || 'en';
+  const { lang } = useOutletContext();
 
   return (
     <motion.div {...pageTransition}>
       <HeroSection lang={lang} />
-      <ProblemSection />
-      <WorkflowSection />
-      <CapabilitiesSection />
-      <TransparencySection />
-      <FinalCtaSection />
+      <ProblemSection lang={lang} />
+      <WorkflowSection lang={lang} />
+      <CapabilitiesSection lang={lang} />
+      <TransparencySection lang={lang} />
+      <FinalCtaSection lang={lang} />
     </motion.div>
   );
 }

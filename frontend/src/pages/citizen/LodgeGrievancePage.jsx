@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, {  useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -12,10 +12,13 @@ import {
 import Button from '../../components/common/Button';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
 import { PriorityBadge, StatusBadge } from '../../components/common/StatusBadge';
-import { getDepartments } from '../../services/departmentService';
-import { createGrievance } from '../../services/grievanceService';
+
+import {
+  createGrievance,
+  analyzeGrievancePreview,
+} from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
-import { buildPreSubmissionPreview } from '../../utils/grievanceHelpers';
+
 import { EDITORIAL_EASE, pageTransition } from '../../utils/motion';
 
 const SAMPLE_PROMPTS = [
@@ -25,7 +28,7 @@ const SAMPLE_PROMPTS = [
 ];
 
 export default function LodgeGrievancePage() {
-  const [departments, setDepartments] = useState([]);
+  
   const [step, setStep] = useState('compose'); // 'compose' | 'analyzing' | 'preview' | 'submitted'
 
   const [title, setTitle] = useState('');
@@ -42,15 +45,7 @@ export default function LodgeGrievancePage() {
   const [serverError, setServerError] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState(null);
 
-  useEffect(() => {
-    getDepartments()
-      .then((list) => {
-        if (Array.isArray(list)) setDepartments(list);
-      })
-      .catch(() => {
-        // Non-blocking: preview continues cleanly even if department list isn't loaded
-      });
-  }, []);
+  
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
@@ -88,24 +83,62 @@ export default function LodgeGrievancePage() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleAnalyzePreview = (e) => {
-    e.preventDefault();
-    setServerError('');
-    if (!validateCompose()) return;
+  const handleAnalyzePreview = async (e) => {
+  e.preventDefault();
+  setServerError('');
 
-    setStep('analyzing');
-    setConfirmed(false);
+  if (!validateCompose()) return;
 
-    const structured = buildPreSubmissionPreview(description, departments, address);
+  setStep('analyzing');
+  setConfirmed(false);
+
+  try {
+    const aiResult = await analyzeGrievancePreview({
+      description,
+      location: {
+        address,
+        ...(coords.lat !== null && coords.lng !== null
+          ? { lat: coords.lat, lng: coords.lng }
+          : {}),
+      },
+    });
+
+    const priority = (aiResult.priority || 'MEDIUM').toUpperCase();
+
+    const structured = {
+      suggestedCategory: aiResult.category || 'Uncategorized',
+      suggestedDepartment:
+        aiResult.department || 'Pending automated backend routing',
+      suggestedPriority:
+        priority === 'CRITICAL' || priority === 'HIGH'
+          ? 'High'
+          : priority === 'LOW'
+            ? 'Low'
+            : 'Medium',
+      suggestedSlaHours: aiResult.slaHours,
+      suggestedTitle:
+        title.trim() ||
+        description.split(/[.!?]/)[0].trim().slice(0, 80),
+      extractedLocation:
+        typeof aiResult.location === 'string'
+          ? aiResult.location
+          : address || 'Not explicitly detected',
+      extractedDuration: aiResult.duration || 'Not specified in text',
+    };
+
     if (!title.trim()) {
       setTitle(structured.suggestedTitle);
     }
-    setPreview(structured);
 
-    setTimeout(() => {
-      setStep('preview');
-    }, 650);
-  };
+    setPreview(structured);
+    setStep('preview');
+  } catch (err) {
+    setServerError(
+      extractApiError(err, 'Failed to analyze grievance.')
+    );
+    setStep('compose');
+  }
+};
 
   const handleSubmitGrievance = async () => {
     if (!confirmed) return;
@@ -367,7 +400,7 @@ export default function LodgeGrievancePage() {
                 </h2>
               </div>
               <span className="text-xs font-mono text-[#585751]">
-                Official AI triage runs on backend submission
+               Backend AI analysis · final triage runs on submission
               </span>
             </div>
 
@@ -401,7 +434,9 @@ export default function LodgeGrievancePage() {
                   Expected SLA Window
                 </p>
                 <p className="text-sm font-mono font-semibold text-[#242725] mt-1">
-                  {preview.suggestedSlaHours} hours
+                  {preview.suggestedSlaHours
+  ? `${preview.suggestedSlaHours} hours`
+  : 'To be confirmed'}
                 </p>
               </div>
             </div>

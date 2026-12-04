@@ -23,7 +23,7 @@ const seedData = async () => {
       { name: "Municipal Corporation", category: "Waste Management", slaHours: 72, contactEmail: "waste@city.gov.in" },
       { name: "Water Supply Board", category: "Water Supply", slaHours: 48, contactEmail: "water@city.gov.in" },
       { name: "Roads & Infrastructure", category: "Roads", slaHours: 96, contactEmail: "roads@city.gov.in" },
-      { name: "Electricity Board", category: "Street Lighting", slaHours: 48, contactEmail: "power@city.gov.in" },
+     { name: "Electricity Board", category: "Electricity / Power Supply", slaHours: 48, contactEmail: "power@city.gov.in" },
     ]);
     console.log(`${departments.length} departments created`);
 

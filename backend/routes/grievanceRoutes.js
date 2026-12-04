@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   createGrievance,
+  analyzeGrievancePreview,
   getMyGrievances,
   getGrievanceById,
   getAllGrievances,
@@ -15,7 +16,7 @@ const {
 const validateRequest = require("../middleware/validateRequest");
 
 const router = express.Router();
-
+router.post("/analyze", protect, analyzeGrievancePreview);
 router.post("/", protect, createGrievanceValidator, validateRequest, createGrievance);
 router.get("/my", protect, getMyGrievances);
 router.get("/", protect, authorizeRoles("officer", "admin"), getAllGrievances);

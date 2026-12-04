@@ -17,6 +17,7 @@ import NotificationsPage from './pages/citizen/NotificationsPage';
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffGrievancesPage from './pages/staff/StaffGrievancesPage';
 import StaffDepartmentsPage from './pages/staff/StaffDepartmentsPage';
+import { LanguageProvider } from './context/LanguageContext';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -74,12 +75,14 @@ function AnimatedRoutes() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
+  <MotionConfig reducedMotion="user">
+    <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
           <AnimatedRoutes />
         </BrowserRouter>
       </AuthProvider>
-    </MotionConfig>
-  );
+    </LanguageProvider>
+  </MotionConfig>
+);
 }
