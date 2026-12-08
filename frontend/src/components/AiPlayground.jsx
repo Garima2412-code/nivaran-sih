@@ -5,10 +5,6 @@ import {
   Layers, 
   AlertTriangle, 
   CheckCircle2, 
-  FileText, 
-  MapPin, 
-  Clock, 
-  ShieldCheck, 
   RefreshCw,
   Zap,
   Tag
