@@ -7,7 +7,6 @@ import {
   Globe2, 
   CheckCircle2, 
   XCircle,
-  Building2,
   Bot
 } from 'lucide-react';
 
