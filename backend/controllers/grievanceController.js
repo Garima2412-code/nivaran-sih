@@ -1,4 +1,5 @@
 const Grievance = require("../models/Grievance");
+const User = require("../models/User");
 const generateGrievanceId = require("../services/generateGrievanceId");
 const { analyzeGrievance } = require("../services/aiService");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -77,9 +78,10 @@ const getMyGrievances = asyncHandler(async (req, res) => {
 // @route GET /api/grievances/:id
 const getGrievanceById = asyncHandler(async (req, res) => {
   const grievance = await Grievance.findById(req.params.id)
-    .populate("department", "name category")
-    .populate("citizen", "name email")
-    .populate("duplicateOf", "grievanceId title status");
+  .populate("department", "name category")
+  .populate("citizen", "name email")
+  .populate("assignedTo", "name email department")
+  .populate("duplicateOf", "grievanceId title status");
 
   if (!grievance) {
     throw new ApiError(404, "Grievance not found");
@@ -107,11 +109,11 @@ const getAllGrievances = asyncHandler(async (req, res) => {
   const grievances = await Grievance.find(filter)
     .populate("department", "name category")
     .populate("citizen", "name email")
+    .populate("assignedTo", "name email department")
     .sort({ createdAt: -1 });
 
   res.json(grievances);
 });
-
 // @route PATCH /api/grievances/:id/status  (officer/admin)
 const updateGrievanceStatus = asyncHandler(async (req, res) => {
   const { status, resolutionNote } = req.body;
@@ -128,12 +130,65 @@ const updateGrievanceStatus = asyncHandler(async (req, res) => {
   await grievance.save();
   res.json(grievance);
 });
+// @route PATCH /api/grievances/:id/assign
+// @desc Assign a grievance to an officer
+const assignGrievance = asyncHandler(async (req, res) => {
+  const { assignedTo } = req.body;
 
+  const grievance = await Grievance.findById(req.params.id);
+
+  if (!grievance) {
+    throw new ApiError(404, "Grievance not found");
+  }
+
+  const officer = await User.findById(assignedTo);
+
+  if (!officer || officer.role !== "officer") {
+    throw new ApiError(404, "Valid officer not found");
+  }
+
+  if (!grievance.department) {
+    throw new ApiError(400, "Grievance has no department assigned");
+  }
+
+  // Officers can only manage grievances in their own department.
+  if (
+    req.user.role === "officer" &&
+    (
+      !req.user.department ||
+      req.user.department.toString() !== grievance.department.toString()
+    )
+  ) {
+    throw new ApiError(403, "You cannot assign grievances outside your department");
+  }
+
+  // The assigned officer must belong to the grievance's department.
+  if (officer.department?.toString() !== grievance.department.toString()) {
+    throw new ApiError(400, "Officer must belong to the grievance department");
+  }
+
+  grievance.assignedTo = officer._id;
+  grievance.status = "ASSIGNED";
+  grievance.statusHistory.push({
+    status: "ASSIGNED",
+    changedBy: req.user._id,
+  });
+
+  await grievance.save();
+
+  await grievance.populate("assignedTo", "name email department");
+
+  res.json({
+    message: "Grievance assigned successfully",
+    grievance,
+  });
+});
 module.exports = {
   createGrievance,
-   analyzeGrievancePreview,
+  analyzeGrievancePreview,
   getMyGrievances,
   getGrievanceById,
   getAllGrievances,
   updateGrievanceStatus,
+  assignGrievance,
 };

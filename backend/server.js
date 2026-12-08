@@ -28,6 +28,9 @@ app.use("/api/departments", departmentRoutes);
 const grievanceRoutes = require("./routes/grievanceRoutes");
 app.use("/api/grievances", grievanceRoutes);
 
+const userRoutes = require("./routes/userRoutes");
+app.use("/api/users", userRoutes);
+
 const slaRoutes = require("./routes/slaRoutes");
 app.use("/api/grievances-sla", slaRoutes);
 

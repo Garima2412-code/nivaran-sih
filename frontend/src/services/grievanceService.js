@@ -47,3 +47,9 @@ export async function updateGrievanceStatus(id, { status, resolutionNote }) {
   const { data } = await api.patch(`/api/grievances/${id}/status`, payload);
   return data;
 }
+export async function assignGrievance(id, assignedTo) {
+  const { data } = await api.patch(`/api/grievances/${id}/assign`, {
+    assignedTo,
+  });
+  return data;
+}

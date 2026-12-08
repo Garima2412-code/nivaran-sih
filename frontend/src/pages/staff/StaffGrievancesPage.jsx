@@ -7,7 +7,13 @@ import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/c
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import { inputBaseClass } from '../../components/common/FormField';
-import { getAllGrievances, updateGrievanceStatus } from '../../services/grievanceService';
+import {
+  getAllGrievances,
+  updateGrievanceStatus,
+  assignGrievance,
+} from '../../services/grievanceService';
+
+import { getOfficers } from '../../services/userService';
 import { getDepartments } from '../../services/departmentService';
 import { extractApiError } from '../../services/api';
 import { formatDate, GRIEVANCE_LIFECYCLE } from '../../utils/grievanceHelpers';
@@ -16,6 +22,9 @@ import { pageTransition } from '../../utils/motion';
 export default function StaffGrievancesPage() {
   const [grievances, setGrievances] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [officers, setOfficers] = useState([]);
+  const [assigningId, setAssigningId] = useState(null);
+  const [selectedOfficers, setSelectedOfficers] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -29,16 +38,18 @@ export default function StaffGrievancesPage() {
   const loadQueue = useCallback(async () => {
     setError('');
     try {
-      const [gList, dList] = await Promise.all([
-        getAllGrievances({
-          status: statusFilter || undefined,
-          department: departmentFilter || undefined,
-          priority: priorityFilter || undefined,
-        }),
-        getDepartments(),
-      ]);
+      const [gList, dList, oList] = await Promise.all([
+  getAllGrievances({
+    status: statusFilter || undefined,
+    department: departmentFilter || undefined,
+    priority: priorityFilter || undefined,
+  }),
+  getDepartments(),
+  getOfficers(),
+]);
       setGrievances(Array.isArray(gList) ? gList : []);
       setDepartments(Array.isArray(dList) ? dList : []);
+      setOfficers(Array.isArray(oList) ? oList : []);
     } catch (err) {
       setError(extractApiError(err, 'Unable to load grievance queue.'));
     } finally {
@@ -49,28 +60,31 @@ export default function StaffGrievancesPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      getAllGrievances({
-        status: statusFilter || undefined,
-        department: departmentFilter || undefined,
-        priority: priorityFilter || undefined,
-      }),
-      getDepartments(),
-    ])
-      .then(([gList, dList]) => {
-        if (!active) return;
-        setGrievances(Array.isArray(gList) ? gList : []);
-        setDepartments(Array.isArray(dList) ? dList : []);
-        setError('');
-      })
-      .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load grievance queue.'));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+  getAllGrievances({
+    status: statusFilter || undefined,
+    department: departmentFilter || undefined,
+    priority: priorityFilter || undefined,
+  }),
+  getDepartments(),
+  getOfficers(),
+])
+  .then(([gList, dList, oList]) => {
+    if (!active) return;
+    setGrievances(Array.isArray(gList) ? gList : []);
+    setDepartments(Array.isArray(dList) ? dList : []);
+    setOfficers(Array.isArray(oList) ? oList : []);
+    setError('');
+  })
+  .catch((err) => {
+    if (active) setError(extractApiError(err, 'Unable to load grievance queue.'));
+  })
+  .finally(() => {
+    if (active) setLoading(false);
+  });
+return () => {
+  active = false;
+};
+
   }, [statusFilter, departmentFilter, priorityFilter]);
 
   const handleQuickStatusChange = async (grievanceId, nextStatus) => {
@@ -85,6 +99,21 @@ export default function StaffGrievancesPage() {
       setUpdatingId(null);
     }
   };
+  const handleAssignOfficer = async (grievanceId, officerId) => {
+  if (!officerId) return;
+
+  setAssigningId(grievanceId);
+  setError('');
+
+  try {
+    await assignGrievance(grievanceId, officerId);
+    await loadQueue();
+  } catch (err) {
+    setError(extractApiError(err, 'Unable to assign officer.'));
+  } finally {
+    setAssigningId(null);
+  }
+};
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -209,6 +238,7 @@ export default function StaffGrievancesPage() {
                 <th className="py-3 px-4 font-semibold">Reference</th>
                 <th className="py-3 px-4 font-semibold">Issue &amp; Citizen</th>
                 <th className="py-3 px-4 font-semibold">Department</th>
+                <th className="py-3 px-4 font-semibold">Assigned Officer</th>
                 <th className="py-3 px-4 font-semibold">Priority</th>
                 <th className="py-3 px-4 font-semibold">SLA Risk</th>
                 <th className="py-3 px-4 font-semibold">Quick Transition</th>
@@ -233,6 +263,41 @@ export default function StaffGrievancesPage() {
                   <td className="py-3.5 px-4 text-[#585751] text-xs">
                     {g.department?.name || 'Pending routing'}
                   </td>
+                  <td className="py-3.5 px-4">
+  <div className="flex items-center gap-2">
+    <select
+      value={selectedOfficers[g._id] ?? g.assignedTo?._id ?? ''}
+      onChange={(e) =>
+        setSelectedOfficers((prev) => ({
+          ...prev,
+          [g._id]: e.target.value,
+        }))
+      }
+      disabled={!g.department || assigningId === g._id}
+      className="border border-[#C9C1B2] bg-white px-2 py-1 text-xs"
+    >
+      <option value="">Select officer</option>
+      {officers
+        .filter(
+          (o) => String(o.department?._id) === String(g.department?._id)
+        )
+        .map((o) => (
+          <option key={o._id} value={o._id}>
+            {o.name}
+          </option>
+        ))}
+    </select>
+
+    <button
+      type="button"
+      onClick={() => handleAssignOfficer(g._id, selectedOfficers[g._id])}
+      disabled={!selectedOfficers[g._id] || assigningId === g._id}
+      className="border border-[#713B3B] px-2 py-1 text-xs text-[#713B3B] disabled:opacity-40"
+    >
+      {assigningId === g._id ? 'Assigning...' : 'Assign'}
+    </button>
+  </div>
+</td>
                   <td className="py-3.5 px-4">
                     <PriorityBadge priority={g.priority} />
                   </td>

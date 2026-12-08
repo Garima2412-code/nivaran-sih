@@ -22,16 +22,21 @@ const grievanceSchema = new mongoose.Schema(
       required: [true, "Description is required"],
       trim: true,
     },
+    department: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Department",
+  default: null,
+},
     category: {
       type: String,
       trim: true,
       default: "Uncategorized", // filled by AI backend, or manually as fallback
     },
-    department: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Department",
-      default: null,
-    },
+   assignedTo: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
     priority: {
       type: String,
       enum: ["Low", "Medium", "High"],
