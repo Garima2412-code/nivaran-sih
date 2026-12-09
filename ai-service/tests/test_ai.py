@@ -795,6 +795,26 @@ def test_transcribe_gracefully_unavailable_without_gemini_api_key():
 # Gemini-unavailable fallback mode
 # ---------------------------------------------------------------------------
 
+def test_electricity_cutoff_classified_correctly():
+    if not settings.AI_FALLBACK_MODE:
+        pytest.skip("This test is specifically for fallback mode.")
+
+    resp = client.post(
+        "/api/ai/analyze",
+        json={
+            "complaint": "Electricity cutoff from 2 days continuously."
+        },
+    )
+
+    assert resp.status_code == 200, resp.text
+
+    body = resp.json()
+
+    assert body["department"] == "Electricity / Power Supply"
+    assert body["category"] == "Electricity / Power Supply"
+    assert body["sub_category"] == "Power Outage / Cutoff"
+    assert body["priority"] == "HIGH"
+    
 def test_fallback_mode_still_produces_full_classification():
     """
     Confirms that the deterministic fallback path still produces a complete

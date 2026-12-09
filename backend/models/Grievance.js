@@ -22,16 +22,21 @@ const grievanceSchema = new mongoose.Schema(
       required: [true, "Description is required"],
       trim: true,
     },
+    department: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Department",
+  default: null,
+},
     category: {
       type: String,
       trim: true,
       default: "Uncategorized", // filled by AI backend, or manually as fallback
     },
-    department: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Department",
-      default: null,
-    },
+   assignedTo: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
     priority: {
       type: String,
       enum: ["Low", "Medium", "High"],
@@ -64,6 +69,26 @@ const grievanceSchema = new mongoose.Schema(
     resolutionNote: {
       type: String,
       default: "",
+    },
+    attachments: [
+      {
+        url: { type: String, required: true },
+        filename: { type: String, required: true },
+        originalName: { type: String, default: "" },
+        mimetype: { type: String, required: true },
+        size: { type: Number, required: true },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
+    feedback: {
+      rating: { type: Number, min: 1, max: 5, default: null },
+      comment: { type: String, trim: true, maxlength: 1000, default: "" },
+      submittedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      submittedAt: { type: Date, default: null },
     },
     statusHistory: [
       {
