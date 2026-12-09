@@ -7,13 +7,16 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../context/LanguageContext';
 import { getMyGrievances } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { deriveNotificationsFromGrievances, formatDateTime } from '../../utils/grievanceHelpers';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function NotificationsPage() {
   const { user } = useAuth();
+  const { language, t } = useLanguage();
   const storageKey = `jansahay_read_notices_${user?._id || 'anon'}`;
 
   const [grievances, setGrievances] = useState([]);
@@ -50,8 +53,8 @@ export default function NotificationsPage() {
   }, []);
 
   const events = useMemo(
-    () => deriveNotificationsFromGrievances(grievances),
-    [grievances]
+    () => deriveNotificationsFromGrievances(grievances, language),
+    [grievances, language]
   );
 
   const persistRead = (nextSet) => {
@@ -84,26 +87,27 @@ export default function NotificationsPage() {
   }, [events, filter, readIds]);
 
   const unreadCount = events.filter((e) => !readIds.has(e.id)).length;
+  const translatedError = translateApiError(error, language);
 
   return (
     <motion.div {...pageTransition} className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            Event Feed
+            {t('citizen.notifications.eyebrow')}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            Notifications
+            {t('citizen.notifications.heading')}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            Status updates, departmental actions, and SLA alerts derived directly from your grievance records.
+            {t('citizen.notifications.subtitle')}
           </p>
         </div>
 
         {unreadCount > 0 && (
           <Button variant="outline" size="sm" onClick={markAllRead}>
             <CheckCheck className="w-4 h-4" />
-            <span>Mark all read ({unreadCount})</span>
+            <span>{t('citizen.notifications.markAllRead', { count: unreadCount })}</span>
           </Button>
         )}
       </div>
@@ -111,9 +115,9 @@ export default function NotificationsPage() {
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { key: 'all', label: `All Events (${events.length})` },
-          { key: 'unread', label: `Unread (${unreadCount})` },
-          { key: 'sla', label: 'SLA Alerts' },
+          { key: 'all', label: t('citizen.notifications.tabAll', { count: events.length }) },
+          { key: 'unread', label: t('citizen.notifications.tabUnread', { count: unreadCount }) },
+          { key: 'sla', label: t('citizen.notifications.tabSla') },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -130,26 +134,26 @@ export default function NotificationsPage() {
         ))}
       </div>
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Compiling grievance event feed..." />
+        <LoadingState label={t('citizen.notifications.loading')} />
       ) : visibleEvents.length === 0 ? (
         <EmptyState
-          title="No notifications in this view"
-          description="Submit a grievance or switch filters to review earlier status updates."
+          title={t('citizen.notifications.emptyTitle')}
+          description={t('citizen.notifications.emptyDesc')}
           action={
             <Link to="/citizen/lodge">
               <Button variant="primary" size="md">
-                Lodge a Grievance
+                {t('citizen.notifications.lodgeBtn')}
               </Button>
             </Link>
           }
@@ -180,12 +184,12 @@ export default function NotificationsPage() {
                     <StatusBadge status={ev.status} />
                     {isUnread && (
                       <span className="text-[10px] uppercase tracking-[0.1em] font-semibold text-[#713B3B]">
-                        New
+                        {t('citizen.notifications.newBadge')}
                       </span>
                     )}
                   </div>
                   <span className="text-xs font-mono text-[#77766F]">
-                    {formatDateTime(ev.timestamp)}
+                    {formatDateTime(ev.timestamp, language)}
                   </span>
                 </div>
 

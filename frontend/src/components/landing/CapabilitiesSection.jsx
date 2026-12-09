@@ -1,85 +1,18 @@
 import React, { useState } from 'react';
 import { Reveal } from '../common/Reveal';
 import { STATUS_META, getPlainStatusExplanation } from '../../utils/grievanceHelpers';
+import { useLanguage } from '../../context/LanguageContext';
+import { TRANSLATIONS, normalizeLanguage } from '../../utils/i18n';
 
-const CAPABILITY_BANDS = [
-  {
-    code: '01',
-    eyebrow: 'Triage & Classification',
-    title: 'AI-Powered Grievance Classification & Department Recommendation',
-    description:
-      'Citizens describe public problems in everyday language without guessing municipal taxonomy. The classification pipeline identifies category, urgency, and target department automatically while keeping manual fallback intact if the AI service is offline.',
-    highlights: [
-      'Automatic category and priority inference',
-      'Department routing mapped to SLA windows',
-      'Graceful fallback when AI latency occurs',
-    ],
-  },
-  {
-    code: '02',
-    eyebrow: 'Intake & Deduplication',
-    title: 'Smart Grievance Form & Duplicate Complaint Detection',
-    description:
-      'Structured pre-submission previews extract location and duration cues as you type. On submission, semantic similarity detects related complaints in the same area so officers see unified clusters instead of isolated duplicates.',
-    highlights: [
-      'Guided natural-language intake with live structure preview',
-      'Cross-citizen duplicate cluster linking',
-      'Location coordinate capture when permitted',
-    ],
-  },
-  {
-    code: '03',
-    eyebrow: 'SLA & Oversight',
-    title: 'Grievance Tracking & Predictive SLA Escalation',
-    description:
-      'Every complaint carries a continuous SLA risk score between 0 and 1 calculated against its department SLA window. High-risk open grievances surface automatically for officers before deadlines breach.',
-    highlights: [
-      '5-stage timeline from SUBMITTED to CLOSED',
-      'Automated SLA risk scoring via scheduled checks',
-      'Threshold-filtered escalation queue for staff',
-    ],
-  },
-  {
-    code: '04',
-    eyebrow: 'Accessibility & Clarity',
-    title: 'Plain-Language Status Explanations & Multilingual Support',
-    description:
-      'Administrative transitions are translated into clear explanations so residents always understand what happens next. Interface copy and intake support English alongside Hindi, Marathi, Tamil, and Telugu.',
-    highlights: [
-      'Human-readable status narratives on every update',
-      'Multi-script citizen intake support',
-      'High-contrast editorial typography and keyboard navigation',
-    ],
-  },
-];
+export default function CapabilitiesSection({ lang }) {
+  const { language, t } = useLanguage();
+  const activeLang = normalizeLanguage(lang ?? language);
+  const copy =
+    TRANSLATIONS[activeLang]?.landing?.capabilities || TRANSLATIONS.en.landing.capabilities;
 
-const TRANSLATOR_SAMPLES = [
-  {
-    status: 'SUBMITTED',
-    department: 'Water Supply Board',
-    note: '',
-  },
-  {
-    status: 'ASSIGNED',
-    department: 'Roads & Infrastructure',
-    note: 'Site engineer scheduled for sector inspection.',
-  },
-  {
-    status: 'IN_PROGRESS',
-    department: 'Municipal Corporation',
-    note: 'Sanitation crew dispatched for clearance.',
-  },
-  {
-    status: 'RESOLVED',
-    department: 'Electricity Board',
-    note: 'Damaged feeder cable replaced and tested.',
-  },
-];
-
-export default function CapabilitiesSection() {
   const [sampleIdx, setSampleIdx] = useState(1);
-  const activeSample = TRANSLATOR_SAMPLES[sampleIdx];
-  const statusMeta = STATUS_META[activeSample.status];
+  const activeSample = copy.translatorSamples[sampleIdx] || copy.translatorSamples[0];
+  const statusMeta = STATUS_META[activeSample.status] || STATUS_META.SUBMITTED;
 
   return (
     <section id="features" className="bg-[#F6F3EC] border-b border-[#D6CFC2] py-20 lg:py-24">
@@ -87,17 +20,17 @@ export default function CapabilitiesSection() {
         <Reveal>
           <div className="max-w-3xl pb-12 border-b border-[#D6CFC2]">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-              Core Capabilities
+              {copy.eyebrow}
             </p>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-[#242725] mt-2 leading-tight">
-              Eight civic-tech capabilities unified inside one institutional architecture.
+              {copy.heading}
             </h2>
           </div>
         </Reveal>
 
         {/* Alternating Asymmetric Editorial Bands */}
         <div className="divide-y divide-[#D6CFC2]">
-          {CAPABILITY_BANDS.map((band, idx) => {
+          {copy.bands.map((band, idx) => {
             const isEven = idx % 2 === 1;
             return (
               <Reveal key={band.code} delay={0.04}>
@@ -140,13 +73,13 @@ export default function CapabilitiesSection() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-                  Plain-Language Translation
+                  {copy.translatorEyebrow}
                 </p>
                 <h3 className="font-heading text-xl font-semibold text-[#242725]">
-                  Inspect how internal status codes translate for citizens.
+                  {copy.translatorHeading}
                 </h3>
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {TRANSLATOR_SAMPLES.map((sample, idx) => (
+                  {copy.translatorSamples.map((sample, idx) => (
                     <button
                       key={sample.status}
                       type="button"
@@ -157,7 +90,7 @@ export default function CapabilitiesSection() {
                           : 'bg-[#FFFFFF] text-[#242725] border-[#C9C1B2] hover:border-[#242725]'
                       }`}
                     >
-                      {sample.status}
+                      {t(`common.status.${sample.status}`)}
                     </button>
                   ))}
                 </div>
@@ -168,7 +101,7 @@ export default function CapabilitiesSection() {
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] border ${statusMeta.bg} ${statusMeta.text} ${statusMeta.border}`}
                   >
-                    {statusMeta.label}
+                    {t(`common.status.${activeSample.status}`)}
                   </span>
                   <span className="text-xs font-mono text-[#585751]">
                     {activeSample.department}
@@ -178,7 +111,8 @@ export default function CapabilitiesSection() {
                   {getPlainStatusExplanation(
                     activeSample.status,
                     activeSample.department,
-                    activeSample.note
+                    activeSample.note,
+                    activeLang
                   )}
                 </p>
               </div>

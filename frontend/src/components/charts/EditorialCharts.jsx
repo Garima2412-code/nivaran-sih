@@ -1,9 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { EDITORIAL_EASE } from '../../utils/motion';
+import { useLanguage } from '../../context/LanguageContext';
 
-export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'No records available.' }) {
+export function HorizontalBarList({ title, subtitle, items = [], emptyLabel }) {
+  const { t } = useLanguage();
   const max = Math.max(1, ...items.map((item) => item.count));
+  const displayEmpty = emptyLabel ?? t('common.noRecordsAvailable');
 
   return (
     <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 sm:p-6 space-y-4">
@@ -13,7 +16,7 @@ export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'N
       </div>
 
       {items.length === 0 ? (
-        <p className="text-sm text-[#585751] py-4">{emptyLabel}</p>
+        <p className="text-sm text-[#585751] py-4">{displayEmpty}</p>
       ) : (
         <div className="space-y-3.5">
           {items.map((item, idx) => {
@@ -48,6 +51,8 @@ export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'N
 }
 
 export function SegmentedDistribution({ title, subtitle, segments = [], total = 0 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 sm:p-6 space-y-5">
       <div className="border-b border-[#E8E3D9] pb-3">
@@ -56,7 +61,7 @@ export function SegmentedDistribution({ title, subtitle, segments = [], total = 
       </div>
 
       {total === 0 ? (
-        <p className="text-sm text-[#585751] py-2">No grievances recorded yet.</p>
+        <p className="text-sm text-[#585751] py-2">{t('common.noGrievancesRecorded')}</p>
       ) : (
         <>
           <div className="w-full h-3.5 bg-[#E8E3D9] flex overflow-hidden">
@@ -65,7 +70,7 @@ export function SegmentedDistribution({ title, subtitle, segments = [], total = 
               if (widthPct <= 0) return null;
               return (
                 <motion.div
-                  key={seg.label}
+                  key={seg.key || seg.label}
                   initial={{ width: 0 }}
                   animate={{ width: `${widthPct}%` }}
                   transition={{ duration: 0.6, ease: EDITORIAL_EASE }}
@@ -81,7 +86,7 @@ export function SegmentedDistribution({ title, subtitle, segments = [], total = 
             {segments.map((seg) => {
               const pct = total > 0 ? Math.round((seg.count / total) * 100) : 0;
               return (
-                <div key={seg.label} className="space-y-1">
+                <div key={seg.key || seg.label} className="space-y-1">
                   <div className="flex items-center gap-2 text-xs text-[#585751]">
                     <span
                       className="w-2.5 h-2.5 inline-block shrink-0"

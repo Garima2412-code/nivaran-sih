@@ -14,21 +14,24 @@ import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/c
 import { LoadingState } from '../../components/common/LoadingState';
 import { HorizontalBarList, SegmentedDistribution } from '../../components/charts/EditorialCharts';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../context/LanguageContext';
 import { getAllGrievances } from '../../services/grievanceService';
 import { getAtRiskGrievances, recalculateSlaRisk } from '../../services/slaService';
 import { extractApiError } from '../../services/api';
 import { formatDate, normalizePriority } from '../../utils/grievanceHelpers';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function StaffDashboard() {
   const { user, isAdmin } = useAuth();
+  const { language, t } = useLanguage();
   const [grievances, setGrievances] = useState([]);
   const [atRiskData, setAtRiskData] = useState({ threshold: 0.7, count: 0, grievances: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [recalculating, setRecalculating] = useState(false);
-  const [recalcResult, setRecalcResult] = useState('');
+  const [recalcStats, setRecalcStats] = useState(null);
 
   const loadDashboard = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -69,12 +72,14 @@ export default function StaffDashboard() {
 
   const handleRecalculateSla = async () => {
     setRecalculating(true);
-    setRecalcResult('');
+    setRecalcStats(null);
     try {
       const res = await recalculateSlaRisk();
-      setRecalcResult(
-        `Checked ${res.checked} open grievances: ${res.updated} updated, ${res.escalated} at or past SLA deadline.`
-      );
+      setRecalcStats({
+        checked: res.checked,
+        updated: res.updated,
+        escalated: res.escalated,
+      });
       await loadDashboard();
     } catch (err) {
       setError(extractApiError(err, 'Failed to recalculate SLA risk.'));
@@ -96,25 +101,27 @@ export default function StaffDashboard() {
 
   const departmentBreakdown = useMemo(() => {
     const counts = new Map();
+    const fallbackName = t('common.unassignedPending');
     grievances.forEach((g) => {
-      const name = g.department?.name || 'Unassigned / Pending';
+      const name = g.department?.name || fallbackName;
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#713B3B]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances]);
+  }, [grievances, t]);
 
   const categoryBreakdown = useMemo(() => {
     const counts = new Map();
+    const fallbackCat = t('common.uncategorized');
     grievances.forEach((g) => {
-      const cat = g.category || 'Uncategorized';
+      const cat = g.category || fallbackCat;
       counts.set(cat, (counts.get(cat) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#B56E55]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances]);
+  }, [grievances, t]);
 
   const prioritySegments = useMemo(() => {
     let high = 0;
@@ -127,11 +134,11 @@ export default function StaffDashboard() {
       else medium += 1;
     });
     return [
-      { label: 'High', count: high, color: '#713B3B' },
-      { label: 'Medium', count: medium, color: '#A68B59' },
-      { label: 'Low', count: low, color: '#3B5E4C' },
+      { key: 'High', label: t('common.priority.High'), count: high, color: '#713B3B' },
+      { key: 'Medium', label: t('common.priority.Medium'), count: medium, color: '#A68B59' },
+      { key: 'Low', label: t('common.priority.Low'), count: low, color: '#3B5E4C' },
     ];
-  }, [grievances]);
+  }, [grievances, t]);
 
   const duplicateClusters = useMemo(() => {
     return grievances.filter(
@@ -140,6 +147,9 @@ export default function StaffDashboard() {
   }, [grievances]);
 
   const recentActivity = grievances.slice(0, 6);
+  const translatedError = translateApiError(error, language);
+  const roleLabel = user?.role ? t(`common.roles.${user.role}`) : '';
+  const thresholdPct = Math.round((atRiskData.threshold || 0.7) * 100);
 
   return (
     <motion.div {...pageTransition} className="space-y-10">
@@ -147,13 +157,13 @@ export default function StaffDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            {isAdmin ? 'Admin Oversight' : 'Officer Operations'}
+            {isAdmin ? t('staff.dashboard.adminEyebrow') : t('staff.dashboard.officerEyebrow')}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            Civic Grievance Command Center
+            {t('staff.dashboard.heading')}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            Signed in as {user?.name} ({user?.role}). All analytics below reflect live MongoDB records.
+            {t('staff.dashboard.subtitle', { name: user?.name || '', role: roleLabel })}
           </p>
         </div>
 
@@ -166,44 +176,48 @@ export default function StaffDashboard() {
               onClick={handleRecalculateSla}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${recalculating ? 'animate-spin' : ''}`} />
-              <span>{recalculating ? 'Recalculating...' : 'Recalculate SLA Risk'}</span>
+              <span>
+                {recalculating
+                  ? t('staff.dashboard.recalculatingBtn')
+                  : t('staff.dashboard.recalcBtn')}
+              </span>
             </Button>
           )}
           <Link to="/staff/grievances">
             <Button variant="primary" size="sm">
-              <span>Manage Queue</span>
+              <span>{t('staff.dashboard.manageQueueBtn')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
         </div>
       </div>
 
-      {recalcResult && (
+      {recalcStats && (
         <div className="border border-[#B6D0BF] bg-[#E2ECE5]/55 px-4 py-3 text-sm text-[#2B533F] flex items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{recalcResult}</span>
+          <span>{t('staff.dashboard.recalcSummary', recalcStats)}</span>
         </div>
       )}
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Aggregating grievance analytics and SLA alerts..." rows={5} />
+        <LoadingState label={t('staff.dashboard.loading')} rows={5} />
       ) : (
         <>
           {/* 5-Metric Typographic Ledger */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#D6CFC2] bg-[#FAF8F4] divide-y lg:divide-y-0 lg:divide-x divide-[#D6CFC2]">
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Total Grievances
+                {t('staff.dashboard.statTotal')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#242725] tabular-nums mt-2">
                 {metrics.total}
@@ -211,7 +225,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Pending
+                {t('staff.dashboard.statPending')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#A68B59] tabular-nums mt-2">
                 {metrics.pending}
@@ -219,7 +233,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                In Progress
+                {t('staff.dashboard.statInProgress')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#B56E55] tabular-nums mt-2">
                 {metrics.inProgress}
@@ -227,7 +241,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Resolved
+                {t('staff.dashboard.statResolved')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#2E5945] tabular-nums mt-2">
                 {metrics.resolved}
@@ -235,13 +249,16 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5 col-span-2 sm:col-span-1">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#713B3B] font-semibold">
-                Overdue / SLA Breach
+                {t('staff.dashboard.statOverdue')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#713B3B] tabular-nums mt-2">
                 {metrics.overdue}
               </p>
               <p className="text-[11px] text-[#585751] mt-0.5">
-                {atRiskData.count} above {Math.round((atRiskData.threshold || 0.7) * 100)}% risk
+                {t('staff.dashboard.aboveRiskCount', {
+                  count: atRiskData.count,
+                  pct: thresholdPct,
+                })}
               </p>
             </div>
           </div>
@@ -250,20 +267,20 @@ export default function StaffDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-6">
               <HorizontalBarList
-                title="Complaints by Department"
-                subtitle="Distribution across municipal units"
+                title={t('staff.dashboard.deptChartTitle')}
+                subtitle={t('staff.dashboard.deptChartSubtitle')}
                 items={departmentBreakdown}
               />
             </div>
             <div className="lg:col-span-6 space-y-6">
               <HorizontalBarList
-                title="Complaints by Category"
-                subtitle="Classified civic issue categories"
+                title={t('staff.dashboard.catChartTitle')}
+                subtitle={t('staff.dashboard.catChartSubtitle')}
                 items={categoryBreakdown}
               />
               <SegmentedDistribution
-                title="Priority Distribution"
-                subtitle="Urgency breakdown across active & archived records"
+                title={t('staff.dashboard.priorityChartTitle')}
+                subtitle={t('staff.dashboard.priorityChartSubtitle')}
                 segments={prioritySegments}
                 total={metrics.total}
               />
@@ -278,27 +295,27 @@ export default function StaffDashboard() {
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-[#713B3B]" />
                   <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                    Grievances Approaching SLA Deadline
+                    {t('staff.dashboard.slaQueueHeading')}
                   </h2>
                 </div>
                 <span className="text-xs font-mono text-[#585751]">
-                  Threshold ≥ {Math.round((atRiskData.threshold || 0.7) * 100)}%
+                  {t('staff.dashboard.slaThreshold', { pct: thresholdPct })}
                 </span>
               </div>
 
               {atRiskData.grievances.length === 0 ? (
                 <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 text-sm text-[#585751]">
-                  No open grievances currently exceed the {Math.round((atRiskData.threshold || 0.7) * 100)}% SLA risk threshold.
+                  {t('staff.dashboard.slaEmpty', { pct: thresholdPct })}
                 </div>
               ) : (
                 <div className="overflow-x-auto border border-[#D6CFC2] bg-[#FAF8F4]">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                        <th className="py-3 px-4 font-semibold">Reference</th>
-                        <th className="py-3 px-4 font-semibold">Issue &amp; Department</th>
-                        <th className="py-3 px-4 font-semibold">SLA Risk</th>
-                        <th className="py-3 px-4 font-semibold text-right">Action</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colReference')}</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colIssueDept')}</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colSlaRisk')}</th>
+                        <th className="py-3 px-4 font-semibold text-right">{t('staff.dashboard.colAction')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E8E3D9]">
@@ -310,7 +327,10 @@ export default function StaffDashboard() {
                           <td className="py-3.5 px-4">
                             <p className="font-medium text-[#242725]">{g.title}</p>
                             <p className="text-xs text-[#585751]">
-                              {g.department?.name || 'Unassigned'} · SLA {g.department?.slaHours || 72}h
+                              {g.department?.name || t('common.unassigned')} ·{' '}
+                              {t('staff.dashboard.slaHoursLabel', {
+                                hours: g.department?.slaHours || 72,
+                              })}
                             </p>
                           </td>
                           <td className="py-3.5 px-4">
@@ -321,7 +341,7 @@ export default function StaffDashboard() {
                               to={`/staff/grievances/${g._id}`}
                               className="text-xs font-semibold text-[#713B3B] hover:underline"
                             >
-                              Open
+                              {t('staff.dashboard.openLink')}
                             </Link>
                           </td>
                         </tr>
@@ -337,14 +357,14 @@ export default function StaffDashboard() {
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#713B3B]" />
                 <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                  Linked Duplicate Clusters ({duplicateClusters.length})
+                  {t('staff.dashboard.duplicatesHeading', { count: duplicateClusters.length })}
                 </h2>
               </div>
 
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] divide-y divide-[#E8E3D9]">
                 {duplicateClusters.length === 0 ? (
                   <p className="p-5 text-sm text-[#585751]">
-                    No cross-citizen duplicate links detected in the current dataset.
+                    {t('staff.dashboard.duplicatesEmpty')}
                   </p>
                 ) : (
                   duplicateClusters.slice(0, 5).map((g) => (
@@ -358,13 +378,21 @@ export default function StaffDashboard() {
                           {g.grievanceId}
                         </span>
                         <span className="text-[11px] font-mono px-2 py-0.5 bg-[#E8E3D9] text-[#242725]">
-                          {g.duplicateOf.length} linked{' '}
-                          {g.duplicateOf.length === 1 ? 'report' : 'reports'}
+                          {g.duplicateOf.length === 1
+                            ? t('staff.dashboard.linkedReportSingular', {
+                                count: g.duplicateOf.length,
+                              })
+                            : t('staff.dashboard.linkedReportPlural', {
+                                count: g.duplicateOf.length,
+                              })}
                         </span>
                       </div>
                       <p className="text-sm font-medium text-[#242725]">{g.title}</p>
                       <p className="text-xs text-[#585751]">
-                        {g.location?.address || g.category} · Reported by {g.citizen?.name || 'Citizen'}
+                        {g.location?.address || g.category} ·{' '}
+                        {t('staff.dashboard.reportedBy', {
+                          name: g.citizen?.name || t('common.citizenFallback'),
+                        })}
                       </p>
                     </Link>
                   ))
@@ -377,13 +405,13 @@ export default function StaffDashboard() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                Recent Grievance Activity
+                {t('staff.dashboard.recentHeading')}
               </h2>
               <Link
                 to="/staff/grievances"
                 className="text-xs font-semibold text-[#713B3B] hover:underline inline-flex items-center gap-1"
               >
-                <span>Open full queue</span>
+                <span>{t('staff.dashboard.openFullQueue')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -392,12 +420,12 @@ export default function StaffDashboard() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                    <th className="py-3 px-4 font-semibold">Reference</th>
-                    <th className="py-3 px-4 font-semibold">Title &amp; Citizen</th>
-                    <th className="py-3 px-4 font-semibold">Department</th>
-                    <th className="py-3 px-4 font-semibold">Priority</th>
-                    <th className="py-3 px-4 font-semibold">Status</th>
-                    <th className="py-3 px-4 font-semibold text-right">Date</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colReference')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colTitleCitizen')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colDepartment')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colPriority')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colStatus')}</th>
+                    <th className="py-3 px-4 font-semibold text-right">{t('staff.dashboard.colDate')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E8E3D9]">
@@ -416,11 +444,11 @@ export default function StaffDashboard() {
                           {g.title}
                         </Link>
                         <span className="text-xs text-[#585751]">
-                          {g.citizen?.name || 'Citizen'}
+                          {g.citizen?.name || t('common.citizenFallback')}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[#585751]">
-                        {g.department?.name || 'Pending'}
+                        {g.department?.name || t('common.pendingRouting')}
                       </td>
                       <td className="py-3.5 px-4">
                         <PriorityBadge priority={g.priority} />
@@ -429,7 +457,7 @@ export default function StaffDashboard() {
                         <StatusBadge status={g.status} />
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono text-xs text-[#585751] whitespace-nowrap">
-                        {formatDate(g.createdAt)}
+                        {formatDate(g.createdAt, language)}
                       </td>
                     </tr>
                   ))}

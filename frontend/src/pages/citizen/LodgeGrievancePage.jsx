@@ -1,4 +1,4 @@
-import React, {  useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -12,23 +12,17 @@ import {
 import Button from '../../components/common/Button';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
 import { PriorityBadge, StatusBadge } from '../../components/common/StatusBadge';
-
+import { useLanguage } from '../../context/LanguageContext';
 import {
   createGrievance,
   analyzeGrievancePreview,
 } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
-
+import { translateApiError } from '../../utils/i18n';
 import { EDITORIAL_EASE, pageTransition } from '../../utils/motion';
 
-const SAMPLE_PROMPTS = [
-  'Garbage has not been collected near Sector 4 market entrance for 5 days, causing a strong foul smell.',
-  'Continuous clean water leakage from a broken municipal pipe on 2nd Cross for 2 days.',
-  'Deep pothole near the MG Road bus stop is dangerous for two-wheelers at night.',
-];
-
 export default function LodgeGrievancePage() {
-  
+  const { language, t } = useLanguage();
   const [step, setStep] = useState('compose'); // 'compose' | 'analyzing' | 'preview' | 'submitted'
 
   const [title, setTitle] = useState('');
@@ -36,24 +30,25 @@ export default function LodgeGrievancePage() {
   const [address, setAddress] = useState('');
   const [coords, setCoords] = useState({ lat: null, lng: null });
   const [locating, setLocating] = useState(false);
-  const [locationMessage, setLocationMessage] = useState('');
+  const [locationMsgKey, setLocationMsgKey] = useState('');
 
   const [preview, setPreview] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrorKeys, setFieldErrorKeys] = useState({});
   const [serverError, setServerError] = useState('');
   const [submittedRecord, setSubmittedRecord] = useState(null);
 
-  
+  const samplePrompts = t('citizen.lodge.samplePrompts');
+  const guidanceItems = t('citizen.lodge.guidanceItems');
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
-      setLocationMessage('Geolocation is not supported in this browser.');
+      setLocationMsgKey('citizen.lodge.geoUnsupported');
       return;
     }
     setLocating(true);
-    setLocationMessage('');
+    setLocationMsgKey('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoords({
@@ -61,11 +56,11 @@ export default function LodgeGrievancePage() {
           lng: Number(pos.coords.longitude.toFixed(6)),
         });
         setLocating(false);
-        setLocationMessage('GPS coordinates attached.');
+        setLocationMsgKey('citizen.lodge.geoAttached');
       },
       () => {
         setLocating(false);
-        setLocationMessage('Location permission denied. Street address is sufficient.');
+        setLocationMsgKey('citizen.lodge.geoDenied');
       },
       { timeout: 8000 }
     );
@@ -74,71 +69,68 @@ export default function LodgeGrievancePage() {
   const validateCompose = () => {
     const errors = {};
     if (description.trim().length < 10) {
-      errors.description = 'Please describe the issue in at least 10 characters.';
+      errors.description = 'citizen.lodge.errors.descriptionMin';
     }
     if (title.trim().length > 150) {
-      errors.title = 'Title must be under 150 characters.';
+      errors.title = 'citizen.lodge.errors.titleMax';
     }
-    setFieldErrors(errors);
+    setFieldErrorKeys(errors);
     return Object.keys(errors).length === 0;
   };
 
   const handleAnalyzePreview = async (e) => {
-  e.preventDefault();
-  setServerError('');
+    e.preventDefault();
+    setServerError('');
 
-  if (!validateCompose()) return;
+    if (!validateCompose()) return;
 
-  setStep('analyzing');
-  setConfirmed(false);
+    setStep('analyzing');
+    setConfirmed(false);
 
-  try {
-    const aiResult = await analyzeGrievancePreview({
-      description,
-      location: {
-        address,
-        ...(coords.lat !== null && coords.lng !== null
-          ? { lat: coords.lat, lng: coords.lng }
-          : {}),
-      },
-    });
+    try {
+      const aiResult = await analyzeGrievancePreview({
+        description,
+        location: {
+          address,
+          ...(coords.lat !== null && coords.lng !== null
+            ? { lat: coords.lat, lng: coords.lng }
+            : {}),
+        },
+      });
 
-    const priority = (aiResult.priority || 'MEDIUM').toUpperCase();
+      const priority = (aiResult.priority || 'MEDIUM').toUpperCase();
 
-    const structured = {
-      suggestedCategory: aiResult.category || 'Uncategorized',
-      suggestedDepartment:
-        aiResult.department || 'Pending automated backend routing',
-      suggestedPriority:
-        priority === 'CRITICAL' || priority === 'HIGH'
-          ? 'High'
-          : priority === 'LOW'
+      const structured = {
+        suggestedCategory: aiResult.category || null,
+        suggestedDepartment: aiResult.department || null,
+        suggestedPriority:
+          priority === 'CRITICAL' || priority === 'HIGH'
+            ? 'High'
+            : priority === 'LOW'
             ? 'Low'
             : 'Medium',
-      suggestedSlaHours: aiResult.slaHours,
-      suggestedTitle:
-        title.trim() ||
-        description.split(/[.!?]/)[0].trim().slice(0, 80),
-      extractedLocation:
-        typeof aiResult.location === 'string'
-          ? aiResult.location
-          : address || 'Not explicitly detected',
-      extractedDuration: aiResult.duration || 'Not specified in text',
-    };
+        suggestedSlaHours: aiResult.slaHours,
+        suggestedTitle:
+          title.trim() ||
+          description.split(/[.!?]/)[0].trim().slice(0, 80),
+        extractedLocation:
+          typeof aiResult.location === 'string'
+            ? aiResult.location
+            : address || null,
+        extractedDuration: aiResult.duration || null,
+      };
 
-    if (!title.trim()) {
-      setTitle(structured.suggestedTitle);
+      if (!title.trim()) {
+        setTitle(structured.suggestedTitle);
+      }
+
+      setPreview(structured);
+      setStep('preview');
+    } catch (err) {
+      setServerError(extractApiError(err, 'Failed to analyze grievance.'));
+      setStep('compose');
     }
-
-    setPreview(structured);
-    setStep('preview');
-  } catch (err) {
-    setServerError(
-      extractApiError(err, 'Failed to analyze grievance.')
-    );
-    setStep('compose');
-  }
-};
+  };
 
   const handleSubmitGrievance = async () => {
     if (!confirmed) return;
@@ -146,7 +138,11 @@ export default function LodgeGrievancePage() {
     setSubmitting(true);
 
     try {
-      const effectiveTitle = (title.trim() || preview?.suggestedTitle || 'Civic Grievance').slice(0, 150);
+      const effectiveTitle = (
+        title.trim() ||
+        preview?.suggestedTitle ||
+        t('citizen.lodge.fallbackTitle')
+      ).slice(0, 150);
       const result = await createGrievance({
         title: effectiveTitle,
         description,
@@ -169,35 +165,37 @@ export default function LodgeGrievancePage() {
     setDescription('');
     setAddress('');
     setCoords({ lat: null, lng: null });
-    setLocationMessage('');
+    setLocationMsgKey('');
     setPreview(null);
     setConfirmed(false);
     setSubmittedRecord(null);
-    setFieldErrors({});
+    setFieldErrorKeys({});
     setServerError('');
     setStep('compose');
   };
+
+  const translatedServerError = translateApiError(serverError, language);
 
   return (
     <motion.div {...pageTransition} className="space-y-8">
       <div className="border-b border-[#D6CFC2] pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-          AI-Assisted Intake
+          {t('citizen.lodge.eyebrow')}
         </p>
         <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-          Lodge a Civic Grievance
+          {t('citizen.lodge.heading')}
         </h1>
         <p className="text-sm text-[#585751] mt-1 max-w-2xl">
-          Describe the public concern in plain language. JanSahayAI structures your complaint and routes it through the backend triage pipeline to the responsible department.
+          {t('citizen.lodge.subtitle')}
         </p>
       </div>
 
       {/* Step Progress Indicator */}
       <div className="grid grid-cols-3 border border-[#D6CFC2] bg-[#FAF8F4] text-xs font-medium">
         {[
-          { key: 'compose', label: '01 / Describe Concern' },
-          { key: 'preview', label: '02 / Review Structured Preview' },
-          { key: 'submitted', label: '03 / Official Reference Receipt' },
+          { key: 'compose', label: t('citizen.lodge.step1') },
+          { key: 'preview', label: t('citizen.lodge.step2') },
+          { key: 'submitted', label: t('citizen.lodge.step3') },
         ].map((item, idx) => {
           const isCurrent =
             step === item.key || (step === 'analyzing' && item.key === 'preview');
@@ -221,13 +219,13 @@ export default function LodgeGrievancePage() {
         })}
       </div>
 
-      {serverError && (
+      {translatedServerError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-start gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{serverError}</span>
+          <span>{translatedServerError}</span>
         </div>
       )}
 
@@ -248,9 +246,9 @@ export default function LodgeGrievancePage() {
             >
               <FormField
                 id="grievance-description"
-                label="Complaint Description"
-                hint="Minimum 10 characters · Natural language"
-                error={fieldErrors.description}
+                label={t('citizen.lodge.descLabel')}
+                hint={t('citizen.lodge.descHint')}
+                error={fieldErrorKeys.description ? t(fieldErrorKeys.description) : ''}
                 required
               >
                 <textarea
@@ -258,16 +256,16 @@ export default function LodgeGrievancePage() {
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Example: Continuous water leakage from a broken pipeline near 2nd Cross, Indiranagar for the last 2 days..."
+                  placeholder={t('citizen.lodge.descPlaceholder')}
                   className={`${inputBaseClass} resize-y`}
                 />
               </FormField>
 
               <FormField
                 id="grievance-title"
-                label="Concise Title"
-                hint="Optional — auto-drafted if left blank (max 150 chars)"
-                error={fieldErrors.title}
+                label={t('citizen.lodge.titleLabel')}
+                hint={t('citizen.lodge.titleHint')}
+                error={fieldErrorKeys.title ? t(fieldErrorKeys.title) : ''}
               >
                 <input
                   id="grievance-title"
@@ -275,15 +273,15 @@ export default function LodgeGrievancePage() {
                   maxLength={150}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Short headline for your grievance"
+                  placeholder={t('citizen.lodge.titlePlaceholder')}
                   className={inputBaseClass}
                 />
               </FormField>
 
               <FormField
                 id="grievance-address"
-                label="Location / Landmark"
-                hint="Street, ward, or nearby landmark"
+                label={t('citizen.lodge.addressLabel')}
+                hint={t('citizen.lodge.addressHint')}
               >
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
@@ -291,7 +289,7 @@ export default function LodgeGrievancePage() {
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. MG Road, near bus stop"
+                    placeholder={t('citizen.lodge.addressPlaceholder')}
                     className={inputBaseClass}
                   />
                   <Button
@@ -303,24 +301,24 @@ export default function LodgeGrievancePage() {
                     className="shrink-0"
                   >
                     <MapPin className="w-4 h-4" />
-                    <span>{locating ? 'Locating...' : 'Attach GPS'}</span>
+                    <span>{locating ? t('citizen.lodge.locating') : t('citizen.lodge.attachGps')}</span>
                   </Button>
                 </div>
-                {(locationMessage || coords.lat !== null) && (
+                {(locationMsgKey || coords.lat !== null) && (
                   <p className="text-xs font-mono text-[#585751] mt-1.5">
                     {coords.lat !== null
-                      ? `Coordinates: ${coords.lat}, ${coords.lng}`
-                      : locationMessage}
+                      ? t('citizen.lodge.coordinatesLabel', { lat: coords.lat, lng: coords.lng })
+                      : t(locationMsgKey)}
                   </p>
                 )}
               </FormField>
 
               <div className="pt-3 border-t border-[#E8E3D9] flex items-center justify-between gap-4">
                 <p className="text-xs text-[#585751]">
-                  AI assists in structuring your grievance before official dispatch.
+                  {t('citizen.lodge.aiAssistNote')}
                 </p>
                 <Button type="submit" variant="primary" size="lg">
-                  <span>Analyze &amp; Preview</span>
+                  <span>{t('citizen.lodge.analyzeBtn')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>
@@ -330,31 +328,30 @@ export default function LodgeGrievancePage() {
             <aside className="lg:col-span-4 space-y-5">
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#713B3B]">
-                  Helpful Details to Include
+                  {t('citizen.lodge.guidanceTitle')}
                 </p>
                 <ul className="space-y-2 text-xs text-[#585751] leading-relaxed">
-                  <li>• What public service or infrastructure is affected.</li>
-                  <li>• Exact street, block, or recognisable landmark.</li>
-                  <li>• How long the issue has persisted (e.g. “for 4 days”).</li>
-                  <li>• Any immediate safety or health hazard.</li>
+                  {Array.isArray(guidanceItems) &&
+                    guidanceItems.map((item, idx) => <li key={idx}>• {item}</li>)}
                 </ul>
               </div>
 
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                  Sample Prompts
+                  {t('citizen.lodge.samplePromptsTitle')}
                 </p>
                 <div className="space-y-2">
-                  {SAMPLE_PROMPTS.map((sample, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setDescription(sample)}
-                      className="w-full text-left p-3 border border-[#E8E3D9] bg-[#FFFFFF] hover:border-[#713B3B] text-xs text-[#242725] leading-relaxed transition-colors cursor-pointer"
-                    >
-                      {sample}
-                    </button>
-                  ))}
+                  {Array.isArray(samplePrompts) &&
+                    samplePrompts.map((sample, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setDescription(sample)}
+                        className="w-full text-left p-3 border border-[#E8E3D9] bg-[#FFFFFF] hover:border-[#713B3B] text-xs text-[#242725] leading-relaxed transition-colors cursor-pointer"
+                      >
+                        {sample}
+                      </button>
+                    ))}
                 </div>
               </div>
             </aside>
@@ -375,10 +372,10 @@ export default function LodgeGrievancePage() {
               className="w-8 h-8 border-2 border-[#D6CFC2] border-t-[#713B3B] rounded-full mx-auto"
             />
             <p className="font-heading text-lg font-semibold text-[#242725]">
-              Structuring Grievance Details
+              {t('citizen.lodge.analyzingTitle')}
             </p>
             <p className="text-sm text-[#585751] max-w-md mx-auto">
-              Extracting category cues, matching against connected municipal departments, and preparing your submission preview...
+              {t('citizen.lodge.analyzingDesc')}
             </p>
           </motion.div>
         )}
@@ -396,34 +393,34 @@ export default function LodgeGrievancePage() {
               <div className="flex items-center gap-2.5">
                 <Sparkles className="w-4 h-4 text-[#713B3B]" />
                 <h2 className="font-heading text-xl font-semibold text-[#242725]">
-                  Structured Grievance Preview
+                  {t('citizen.lodge.previewTitle')}
                 </h2>
               </div>
               <span className="text-xs font-mono text-[#585751]">
-               Backend AI analysis · final triage runs on submission
+                {t('citizen.lodge.previewBadge')}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#D6CFC2] border border-[#D6CFC2]">
               <div className="bg-[#FFFFFF] p-4">
                 <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                  Suggested Category
+                  {t('citizen.lodge.suggestedCategory')}
                 </p>
                 <p className="text-sm font-semibold text-[#242725] mt-1">
-                  {preview.suggestedCategory}
+                  {preview.suggestedCategory || t('common.uncategorized')}
                 </p>
               </div>
               <div className="bg-[#FFFFFF] p-4">
                 <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                  Suggested Department
+                  {t('citizen.lodge.suggestedDepartment')}
                 </p>
                 <p className="text-sm font-semibold text-[#713B3B] mt-1">
-                  {preview.suggestedDepartment}
+                  {preview.suggestedDepartment || t('common.pendingRouting')}
                 </p>
               </div>
               <div className="bg-[#FFFFFF] p-4">
                 <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                  Estimated Priority
+                  {t('citizen.lodge.estimatedPriority')}
                 </p>
                 <div className="mt-1.5">
                   <PriorityBadge priority={preview.suggestedPriority} />
@@ -431,12 +428,12 @@ export default function LodgeGrievancePage() {
               </div>
               <div className="bg-[#FFFFFF] p-4">
                 <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                  Expected SLA Window
+                  {t('citizen.lodge.expectedSla')}
                 </p>
                 <p className="text-sm font-mono font-semibold text-[#242725] mt-1">
                   {preview.suggestedSlaHours
-  ? `${preview.suggestedSlaHours} hours`
-  : 'To be confirmed'}
+                    ? `${preview.suggestedSlaHours} ${t('common.hoursUnit')}`
+                    : t('citizen.lodge.toBeConfirmed')}
                 </p>
               </div>
             </div>
@@ -444,7 +441,7 @@ export default function LodgeGrievancePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#585751]">
-                  Editable Grievance Headline
+                  {t('citizen.lodge.editableHeadline')}
                 </p>
                 <input
                   type="text"
@@ -454,17 +451,18 @@ export default function LodgeGrievancePage() {
                   className={inputBaseClass}
                 />
                 <p className="text-xs text-[#585751] pt-2 leading-relaxed">
-                  <strong className="text-[#242725]">Statement:</strong> {description}
+                  <strong className="text-[#242725]">{t('citizen.lodge.statementLabel')}</strong>{' '}
+                  {description}
                 </p>
               </div>
 
               <div className="border-t md:border-t-0 md:border-l border-[#D6CFC2] pt-4 md:pt-0 md:pl-6 space-y-3 text-sm">
                 <div>
                   <span className="text-xs uppercase tracking-[0.08em] text-[#77766F] block">
-                    Extracted Location
+                    {t('citizen.lodge.extractedLocation')}
                   </span>
                   <span className="font-medium text-[#242725]">
-                    {preview.extractedLocation}
+                    {preview.extractedLocation || t('citizen.lodge.notDetected')}
                   </span>
                   {coords.lat !== null && (
                     <span className="block text-xs font-mono text-[#585751]">
@@ -474,10 +472,10 @@ export default function LodgeGrievancePage() {
                 </div>
                 <div>
                   <span className="text-xs uppercase tracking-[0.08em] text-[#77766F] block">
-                    Detected Duration Cue
+                    {t('citizen.lodge.detectedDuration')}
                   </span>
                   <span className="font-medium text-[#242725]">
-                    {preview.extractedDuration}
+                    {preview.extractedDuration || t('citizen.lodge.durationNotSpecified')}
                   </span>
                 </div>
               </div>
@@ -491,9 +489,7 @@ export default function LodgeGrievancePage() {
                   onChange={(e) => setConfirmed(e.target.checked)}
                   className="mt-1 w-4 h-4 accent-[#713B3B]"
                 />
-                <span>
-                  I confirm the complaint details above are accurate and authorize JanSahayAI to submit and route this grievance through the official backend pipeline.
-                </span>
+                <span>{t('citizen.lodge.confirmCheckbox')}</span>
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -505,7 +501,7 @@ export default function LodgeGrievancePage() {
                   disabled={submitting}
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Edit Complaint</span>
+                  <span>{t('citizen.lodge.editBtn')}</span>
                 </Button>
 
                 <Button
@@ -516,7 +512,9 @@ export default function LodgeGrievancePage() {
                   loading={submitting}
                   onClick={handleSubmitGrievance}
                 >
-                  <span>{submitting ? 'Submitting & Running AI Triage...' : 'Submit Grievance'}</span>
+                  <span>
+                    {submitting ? t('citizen.lodge.submittingBtn') : t('citizen.lodge.submitBtn')}
+                  </span>
                   {!submitting && <ArrowRight className="w-4 h-4" />}
                 </Button>
               </div>
@@ -536,34 +534,41 @@ export default function LodgeGrievancePage() {
               <CheckCircle2 className="w-6 h-6 text-[#2E5945] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2E5945]">
-                  Grievance Recorded
+                  {t('citizen.lodge.recordedEyebrow')}
                 </p>
                 <h2 className="font-heading text-2xl font-semibold text-[#242725] mt-0.5">
-                  Reference ID: <span className="font-mono text-[#713B3B]">{submittedRecord.grievanceId}</span>
+                  {t('citizen.lodge.referenceIdPrefix')}{' '}
+                  <span className="font-mono text-[#713B3B]">{submittedRecord.grievanceId}</span>
                 </h2>
                 <p className="text-sm text-[#585751] mt-1">
                   {submittedRecord.aiProcessed
-                    ? 'Automated AI classification and triage completed successfully.'
-                    : 'Your grievance was recorded safely via manual fallback triage because the AI analyzer was unavailable.'}
+                    ? t('citizen.lodge.aiCompletedMsg')
+                    : t('citizen.lodge.aiFallbackMsg')}
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div className="border border-[#E8E3D9] bg-[#FFFFFF] p-4">
-                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">Category</p>
+                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">
+                  {t('citizen.lodge.categoryLabel')}
+                </p>
                 <p className="font-medium text-[#242725] mt-1">
-                  {submittedRecord.category || 'Uncategorized'}
+                  {submittedRecord.category || t('common.uncategorized')}
                 </p>
               </div>
               <div className="border border-[#E8E3D9] bg-[#FFFFFF] p-4">
-                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">Priority</p>
+                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">
+                  {t('citizen.lodge.priorityLabel')}
+                </p>
                 <div className="mt-1.5">
                   <PriorityBadge priority={submittedRecord.priority} />
                 </div>
               </div>
               <div className="border border-[#E8E3D9] bg-[#FFFFFF] p-4">
-                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">Initial Status</p>
+                <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F]">
+                  {t('citizen.lodge.initialStatusLabel')}
+                </p>
                 <div className="mt-1.5">
                   <StatusBadge status={submittedRecord.status} />
                 </div>
@@ -573,7 +578,7 @@ export default function LodgeGrievancePage() {
             {submittedRecord.aiSummary && (
               <div className="border-l-2 border-[#713B3B] pl-4 py-1">
                 <p className="text-xs uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                  AI-Generated Summary
+                  {t('citizen.lodge.aiSummaryLabel')}
                 </p>
                 <p className="text-sm text-[#242725] mt-1">{submittedRecord.aiSummary}</p>
               </div>
@@ -582,12 +587,12 @@ export default function LodgeGrievancePage() {
             <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E8E3D9]">
               <Link to={`/citizen/grievances/${submittedRecord._id}`}>
                 <Button variant="primary" size="md">
-                  <span>Track Grievance Timeline</span>
+                  <span>{t('citizen.lodge.trackTimelineBtn')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Button variant="outline" size="md" onClick={handleReset}>
-                Lodge Another Grievance
+                {t('citizen.lodge.lodgeAnotherBtn')}
               </Button>
             </div>
           </motion.div>

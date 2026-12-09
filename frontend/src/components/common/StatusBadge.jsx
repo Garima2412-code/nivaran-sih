@@ -1,26 +1,30 @@
 import React from 'react';
 import { STATUS_META, PRIORITY_META, normalizePriority } from '../../utils/grievanceHelpers';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function StatusBadge({ status }) {
-  const meta = STATUS_META[status] || STATUS_META.SUBMITTED;
+  const { t } = useLanguage();
+  const key = STATUS_META[status] ? status : 'SUBMITTED';
+  const meta = STATUS_META[key];
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] border rounded-[2px] ${meta.bg} ${meta.text} ${meta.border}`}
     >
       <span className={`w-1.5 h-1.5 rounded-[1px] ${meta.dot}`} aria-hidden="true" />
-      <span>{meta.label}</span>
+      <span>{t(`common.status.${key}`)}</span>
     </span>
   );
 }
 
 export function PriorityBadge({ priority }) {
+  const { t } = useLanguage();
   const normalized = normalizePriority(priority);
   const meta = PRIORITY_META[normalized] || PRIORITY_META.Medium;
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 text-[11px] font-semibold tracking-[0.04em] border rounded-[2px] ${meta.bg} ${meta.text} ${meta.border}`}
     >
-      {meta.label}
+      {t(`common.priority.${normalized}`)}
     </span>
   );
 }

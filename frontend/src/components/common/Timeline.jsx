@@ -3,12 +3,15 @@ import { motion } from 'framer-motion';
 import { Check, Clock } from 'lucide-react';
 import { GRIEVANCE_LIFECYCLE, formatDateTime } from '../../utils/grievanceHelpers';
 import { EDITORIAL_EASE } from '../../utils/motion';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function Timeline({
   currentStatus = 'SUBMITTED',
   statusHistory = [],
   orientation = 'vertical',
 }) {
+  const { language, t } = useLanguage();
+
   const currentIdx = Math.max(
     0,
     GRIEVANCE_LIFECYCLE.findIndex((s) => s.key === currentStatus)
@@ -63,15 +66,15 @@ export default function Timeline({
                           : 'text-[#77766F]'
                       }`}
                     >
-                      {stage.label}
+                      {t(`common.lifecycle.${stage.key}.label`)}
                     </span>
                   </div>
                   <p className="text-xs text-[#585751] leading-relaxed">
-                    {stage.plainExplanation}
+                    {t(`common.lifecycle.${stage.key}.explanation`)}
                   </p>
                   {timestamp && (
                     <p className="text-[11px] font-mono text-[#77766F]">
-                      {formatDateTime(timestamp)}
+                      {formatDateTime(timestamp, language)}
                     </p>
                   )}
                 </div>
@@ -138,17 +141,17 @@ export default function Timeline({
                       : 'text-[#77766F]'
                   }`}
                 >
-                  {stage.label}
+                  {t(`common.lifecycle.${stage.key}.label`)}
                 </h4>
                 {isCurrent && (
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 bg-[#713B3B]/10 text-[#713B3B] border border-[#713B3B]/25">
-                    Current Stage
+                    {t('common.currentStage')}
                   </span>
                 )}
               </div>
               {timestamp && (
                 <span className="text-xs font-mono text-[#585751] tabular-nums">
-                  {formatDateTime(timestamp)}
+                  {formatDateTime(timestamp, language)}
                 </span>
               )}
             </div>
@@ -158,7 +161,7 @@ export default function Timeline({
                 isCurrent || isCompleted ? 'text-[#585751]' : 'text-[#77766F]'
               }`}
             >
-              {stage.plainExplanation}
+              {t(`common.lifecycle.${stage.key}.explanation`)}
             </p>
           </motion.li>
         );

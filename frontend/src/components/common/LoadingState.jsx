@@ -1,7 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useLanguage } from '../../context/LanguageContext';
 
-export function LoadingState({ label = 'Loading civic records...', rows = 4 }) {
+export function LoadingState({ label, rows = 4 }) {
+  const { t } = useLanguage();
+  const displayLabel = label ?? t('common.loadingRecords');
+
   return (
     <div className="space-y-4 py-6" role="status" aria-live="polite">
       <div className="flex items-center gap-3 text-sm text-[#585751]">
@@ -10,7 +14,7 @@ export function LoadingState({ label = 'Loading civic records...', rows = 4 }) {
           transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }}
           className="inline-block w-4 h-4 border-2 border-[#D6CFC2] border-t-[#713B3B] rounded-full"
         />
-        <span>{label}</span>
+        <span>{displayLabel}</span>
       </div>
       <div className="border-t border-[#D6CFC2] divide-y divide-[#E8E3D9]">
         {Array.from({ length: rows }).map((_, i) => (

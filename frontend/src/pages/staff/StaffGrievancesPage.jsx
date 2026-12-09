@@ -7,13 +7,16 @@ import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/c
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import { inputBaseClass } from '../../components/common/FormField';
+import { useLanguage } from '../../context/LanguageContext';
 import { getAllGrievances, updateGrievanceStatus } from '../../services/grievanceService';
 import { getDepartments } from '../../services/departmentService';
 import { extractApiError } from '../../services/api';
 import { formatDate, GRIEVANCE_LIFECYCLE } from '../../utils/grievanceHelpers';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function StaffGrievancesPage() {
+  const { language, t } = useLanguage();
   const [grievances, setGrievances] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,17 +101,19 @@ export default function StaffGrievancesPage() {
     );
   }, [grievances, search]);
 
+  const translatedError = translateApiError(error, language);
+
   return (
     <motion.div {...pageTransition} className="space-y-8">
       <div className="border-b border-[#D6CFC2] pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-          Case Management
+          {t('staff.grievances.eyebrow')}
         </p>
         <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-          All Civic Grievances
+          {t('staff.grievances.heading')}
         </h1>
         <p className="text-sm text-[#585751] mt-1">
-          Filter by department, priority, or status and transition cases across the official lifecycle.
+          {t('staff.grievances.subtitle')}
         </p>
       </div>
 
@@ -118,21 +123,21 @@ export default function StaffGrievancesPage() {
           <Search className="w-4 h-4 text-[#77766F] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            aria-label="Search grievances"
+            aria-label={t('staff.grievances.searchAria')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ID, title, citizen..."
+            placeholder={t('staff.grievances.searchPlaceholder')}
             className={`${inputBaseClass} pl-10`}
           />
         </div>
         <div className="lg:col-span-3">
           <select
-            aria-label="Filter by department"
+            aria-label={t('staff.grievances.deptAria')}
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
             className={inputBaseClass}
           >
-            <option value="">All Departments</option>
+            <option value="">{t('staff.grievances.allDepartments')}</option>
             {departments.map((d) => (
               <option key={d._id} value={d._id}>
                 {d.name}
@@ -142,50 +147,50 @@ export default function StaffGrievancesPage() {
         </div>
         <div className="lg:col-span-3">
           <select
-            aria-label="Filter by status"
+            aria-label={t('staff.grievances.statusAria')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className={inputBaseClass}
           >
-            <option value="">All Statuses</option>
+            <option value="">{t('staff.grievances.allStatuses')}</option>
             {GRIEVANCE_LIFECYCLE.map((s) => (
               <option key={s.key} value={s.key}>
-                {s.label}
+                {t(`common.status.${s.key}`)}
               </option>
             ))}
           </select>
         </div>
         <div className="lg:col-span-2">
           <select
-            aria-label="Filter by priority"
+            aria-label={t('staff.grievances.priorityAria')}
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             className={inputBaseClass}
           >
-            <option value="">All Priorities</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-            <option value="Low">Low</option>
+            <option value="">{t('staff.grievances.allPriorities')}</option>
+            <option value="High">{t('common.priority.High')}</option>
+            <option value="Medium">{t('common.priority.Medium')}</option>
+            <option value="Low">{t('common.priority.Low')}</option>
           </select>
         </div>
       </div>
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Fetching departmental grievance queue..." rows={6} />
+        <LoadingState label={t('staff.grievances.loading')} rows={6} />
       ) : visibleRows.length === 0 ? (
         <EmptyState
-          title="No grievances match the current filters"
-          description="Clear or adjust the status, department, or priority filters to view all cases."
+          title={t('staff.grievances.emptyTitle')}
+          description={t('staff.grievances.emptyDesc')}
           action={
             <Button
               variant="outline"
@@ -197,7 +202,7 @@ export default function StaffGrievancesPage() {
                 setPriorityFilter('');
               }}
             >
-              Reset Filters
+              {t('staff.grievances.resetFiltersBtn')}
             </Button>
           }
         />
@@ -206,13 +211,13 @@ export default function StaffGrievancesPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                <th className="py-3 px-4 font-semibold">Reference</th>
-                <th className="py-3 px-4 font-semibold">Issue &amp; Citizen</th>
-                <th className="py-3 px-4 font-semibold">Department</th>
-                <th className="py-3 px-4 font-semibold">Priority</th>
-                <th className="py-3 px-4 font-semibold">SLA Risk</th>
-                <th className="py-3 px-4 font-semibold">Quick Transition</th>
-                <th className="py-3 px-4 font-semibold text-right">Inspect</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colReference')}</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colIssueCitizen')}</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colDepartment')}</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colPriority')}</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colSlaRisk')}</th>
+                <th className="py-3 px-4 font-semibold">{t('staff.grievances.colQuickTransition')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('staff.grievances.colInspect')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8E3D9]">
@@ -221,17 +226,18 @@ export default function StaffGrievancesPage() {
                   <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#713B3B] whitespace-nowrap">
                     {g.grievanceId}
                     <span className="block text-[10px] font-normal text-[#77766F] mt-0.5">
-                      {formatDate(g.createdAt)}
+                      {formatDate(g.createdAt, language)}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 max-w-xs">
                     <p className="font-medium text-[#242725]">{g.title}</p>
                     <p className="text-xs text-[#585751]">
-                      {g.citizen?.name || 'Citizen'} · {g.category || 'Uncategorized'}
+                      {g.citizen?.name || t('common.citizenFallback')} ·{' '}
+                      {g.category || t('common.uncategorized')}
                     </p>
                   </td>
                   <td className="py-3.5 px-4 text-[#585751] text-xs">
-                    {g.department?.name || 'Pending routing'}
+                    {g.department?.name || t('common.pendingRouting')}
                   </td>
                   <td className="py-3.5 px-4">
                     <PriorityBadge priority={g.priority} />
@@ -243,7 +249,7 @@ export default function StaffGrievancesPage() {
                     <div className="flex items-center gap-2">
                       <StatusBadge status={g.status} />
                       <select
-                        aria-label={`Change status for ${g.grievanceId}`}
+                        aria-label={t('staff.grievances.changeStatusAria', { id: g.grievanceId })}
                         value={g.status}
                         disabled={updatingId === g._id}
                         onChange={(e) => handleQuickStatusChange(g._id, e.target.value)}
@@ -251,7 +257,7 @@ export default function StaffGrievancesPage() {
                       >
                         {GRIEVANCE_LIFECYCLE.map((s) => (
                           <option key={s.key} value={s.key}>
-                            {s.key}
+                            {t(`common.status.${s.key}`)}
                           </option>
                         ))}
                       </select>
@@ -262,7 +268,7 @@ export default function StaffGrievancesPage() {
                       to={`/staff/grievances/${g._id}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B3B] hover:underline"
                     >
-                      <span>Details</span>
+                      <span>{t('staff.grievances.detailsLink')}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </td>

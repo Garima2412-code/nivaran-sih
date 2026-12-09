@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Reveal } from '../common/Reveal';
 import { EDITORIAL_EASE } from '../../utils/motion';
-import { PUBLIC_COPY } from '../../utils/i18n';
 
 const WORKFLOW_STAGES = {
   en: [

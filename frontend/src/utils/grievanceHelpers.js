@@ -1,3 +1,5 @@
+import { getLocaleCode, translate } from './i18n';
+
 export const GRIEVANCE_LIFECYCLE = [
   {
     key: 'SUBMITTED',
@@ -98,22 +100,22 @@ export const PRIORITY_META = {
   },
 };
 
-export function formatDate(dateString) {
+export function formatDate(dateString, lang = 'en') {
   if (!dateString) return '—';
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-IN', {
+  return date.toLocaleDateString(getLocaleCode(lang), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
 
-export function formatDateTime(dateString) {
+export function formatDateTime(dateString, lang = 'en') {
   if (!dateString) return '—';
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('en-IN', {
+  return date.toLocaleString(getLocaleCode(lang), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -122,79 +124,30 @@ export function formatDateTime(dateString) {
   });
 }
 
-export function getPlainStatusExplanation(status, departmentName, resolutionNote) {
-  const stage = GRIEVANCE_LIFECYCLE.find((item) => item.key === status);
-  const base = stage ? stage.plainExplanation : 'Status update recorded in the grievance ledger.';
-  const deptText = departmentName ? ` Assigned unit: ${departmentName}.` : '';
-  const noteText = resolutionNote ? ` Officer note: "${resolutionNote}"` : '';
+export function getPlainStatusExplanation(status, departmentName, resolutionNote, lang = 'en') {
+  const validStage = GRIEVANCE_LIFECYCLE.some((item) => item.key === status);
+  const base = validStage
+    ? translate(lang, `common.lifecycle.${status}.explanation`)
+    : translate(lang, 'common.plainStatus.fallbackBase');
+  const deptText = departmentName
+    ? ` ${translate(lang, 'common.plainStatus.assignedUnit', { department: departmentName })}`
+    : '';
+  const noteText = resolutionNote
+    ? ` ${translate(lang, 'common.plainStatus.officerNote', { note: resolutionNote })}`
+    : '';
   return `${base}${deptText}${noteText}`;
 }
 
-// Local pre-submission analyzer used purely to structure a readable pre-flight preview
-// before the official Node.js -> FastAPI AI pipeline executes on POST /api/grievances.
-export function buildPreSubmissionPreview(description, departments = [], address = '') {
-  const text = (description || '').trim();
-  const lower = text.toLowerCase();
-
-  let suggestedCategory = 'General Civic Issue';
-  let suggestedPriority = 'Medium';
-  let keywordMatch = [];
-
-  if (/garbage|waste|trash|dump|sanitation|sweeping|bin|drain|sewage|कचरा/.test(lower)) {
-    suggestedCategory = 'Waste Management';
-    suggestedPriority = /5 days|week|health|smell|overflow|hospital|school/.test(lower) ? 'High' : 'Medium';
-    keywordMatch = ['waste', 'sanitation'];
-  } else if (/water|pipe|leak|drinking|supply|tap|borewell|contamination|पानी/.test(lower)) {
-    suggestedCategory = 'Water Supply';
-    suggestedPriority = /burst|continuous|days|flood|contaminated|no water/.test(lower) ? 'High' : 'Medium';
-    keywordMatch = ['water', 'supply'];
-  } else if (/pothole|road|footpath|asphalt|bridge|highway|traffic|accident|सड़क|गड्ढा/.test(lower)) {
-    suggestedCategory = 'Roads';
-    suggestedPriority = /accident|dangerous|highway|school|injured|deep/.test(lower) ? 'High' : 'Medium';
-    keywordMatch = ['road', 'infrastructure'];
-  } else if (/light|street\s?light|lamp|dark|electricity|wire|pole|transformer|बिजली/.test(lower)) {
-    suggestedCategory = 'Street Lighting';
-    suggestedPriority = /spark|live wire|dark|unsafe|hospital/.test(lower) ? 'High' : 'Medium';
-    keywordMatch = ['street', 'light', 'electric'];
-  }
-
-  const matchedDept =
-    departments.find((d) => {
-      const hay = `${d.name} ${d.category}`.toLowerCase();
-      return (
-        d.category?.toLowerCase() === suggestedCategory.toLowerCase() ||
-        keywordMatch.some((kw) => hay.includes(kw))
-      );
-    }) || null;
-
-  const durationMatch = text.match(/(\b\d+\s*(?:day|days|week|weeks|hour|hours|month|months)\b|\bsince\s+[a-z0-9\s]+)/i);
-  const locationMatch = text.match(/(?:near|at|on|in|outside|opposite)\s+([A-Za-z0-9\s,.-]{4,45})/i);
-
-  const firstSentence = text.split(/[.!?\n]/)[0]?.trim() || '';
-  const suggestedTitle =
-    firstSentence.length > 8
-      ? firstSentence.slice(0, 72) + (firstSentence.length > 72 ? '...' : '')
-      : `${suggestedCategory} concern`;
-
-  return {
-    suggestedTitle,
-    suggestedCategory,
-    suggestedDepartment: matchedDept ? matchedDept.name : 'Pending automated backend routing',
-    suggestedSlaHours: matchedDept?.slaHours || 72,
-    suggestedPriority,
-    extractedLocation: address.trim() || (locationMatch ? locationMatch[1].trim() : 'Not explicitly detected'),
-    extractedDuration: durationMatch ? durationMatch[0].trim() : 'Not specified in text',
-  };
-}
-
-export function deriveNotificationsFromGrievances(grievances = []) {
+export function deriveNotificationsFromGrievances(grievances = [], lang = 'en') {
   const events = [];
+  const fallbackDept = translate(lang, 'common.pendingAssignment');
 
   for (const g of grievances) {
-    const deptName = g.department?.name || 'Assigned Department';
-    const history = Array.isArray(g.statusHistory) && g.statusHistory.length > 0
-      ? g.statusHistory
-      : [{ status: g.status, changedAt: g.updatedAt || g.createdAt }];
+    const deptName = g.department?.name || fallbackDept;
+    const history =
+      Array.isArray(g.statusHistory) && g.statusHistory.length > 0
+        ? g.statusHistory
+        : [{ status: g.status, changedAt: g.updatedAt || g.createdAt }];
 
     history.forEach((entry, idx) => {
       const eventId = `${g._id}-${entry.status}-${entry.changedAt || idx}`;
@@ -209,13 +162,18 @@ export function deriveNotificationsFromGrievances(grievances = []) {
         message: getPlainStatusExplanation(
           entry.status || g.status,
           deptName,
-          entry.status === g.status ? g.resolutionNote : ''
+          entry.status === g.status ? g.resolutionNote : '',
+          lang
         ),
         type: entry.status === 'RESOLVED' || entry.status === 'CLOSED' ? 'resolution' : 'status',
       });
     });
 
-    if (typeof g.slaRiskScore === 'number' && g.slaRiskScore >= 0.7 && !['RESOLVED', 'CLOSED'].includes(g.status)) {
+    if (
+      typeof g.slaRiskScore === 'number' &&
+      g.slaRiskScore >= 0.7 &&
+      !['RESOLVED', 'CLOSED'].includes(g.status)
+    ) {
       events.push({
         id: `${g._id}-sla-risk`,
         grievanceMongoId: g._id,
@@ -224,7 +182,9 @@ export function deriveNotificationsFromGrievances(grievances = []) {
         status: g.status,
         department: deptName,
         timestamp: g.updatedAt || g.createdAt,
-        message: `SLA escalation attention flagged (${Math.round(g.slaRiskScore * 100)}% SLA window elapsed).`,
+        message: translate(lang, 'citizen.notifications.slaAlertMessage', {
+          pct: Math.round(g.slaRiskScore * 100),
+        }),
         type: 'sla',
       });
     }
