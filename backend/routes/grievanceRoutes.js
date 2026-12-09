@@ -7,15 +7,23 @@ const {
   getAllGrievances,
   updateGrievanceStatus,
   assignGrievance,
+  transcribeGrievanceAudio,
+  submitGrievanceFeedback,
 } = require("../controllers/grievanceController");
 
 const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+const {
+  uploadGrievancePhoto,
+  parseMultipartLocation,
+  uploadAudio,
+} = require("../middleware/uploadMiddleware");
 
 const {
   createGrievanceValidator,
   updateStatusValidator,
   getGrievanceValidator,
   assignGrievanceValidator,
+  submitFeedbackValidator,
 } = require("../middleware/validators/grievanceValidators");
 
 const validateRequest = require("../middleware/validateRequest");
@@ -23,9 +31,26 @@ const validateRequest = require("../middleware/validateRequest");
 const router = express.Router();
 
 router.post("/analyze", protect, analyzeGrievancePreview);
-router.post("/", protect, createGrievanceValidator, validateRequest, createGrievance);
+router.post("/transcribe", protect, uploadAudio, transcribeGrievanceAudio);
+router.post(
+  "/",
+  protect,
+  uploadGrievancePhoto,
+  parseMultipartLocation,
+  createGrievanceValidator,
+  validateRequest,
+  createGrievance
+);
 router.get("/my", protect, getMyGrievances);
 router.get("/", protect, authorizeRoles("officer", "admin"), getAllGrievances);
+
+router.post(
+  "/:id/feedback",
+  protect,
+  submitFeedbackValidator,
+  validateRequest,
+  submitGrievanceFeedback
+);
 
 router.patch(
   "/:id/status",

@@ -41,6 +41,16 @@ const errorHandler = (err, req, res, next) => {
     message = "Token expired, please log in again";
   }
 
+  // Multer file upload errors
+  if (err.name === "MulterError") {
+    statusCode = 400;
+    if (err.code === "LIMIT_FILE_SIZE") {
+      message = "Uploaded file exceeds the maximum allowed size limit.";
+    } else {
+      message = err.message || "File upload failed.";
+    }
+  }
+
   if (process.env.NODE_ENV !== "production") {
     console.error(err);
   }
