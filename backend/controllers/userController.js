@@ -53,4 +53,57 @@ const createOfficer = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { getOfficers, createOfficer };
+const getProfile = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+    .select("name email role department createdAt updatedAt")
+    .populate("department", "name category");
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  res.json(user);
+});
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select("+password");
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  const { name, email, currentPassword, newPassword } = req.body;
+
+  if (email && email.toLowerCase() !== user.email.toLowerCase()) {
+    const existing = await User.findOne({
+      email: email.toLowerCase(),
+      _id: { $ne: user._id },
+    });
+    if (existing) {
+      throw new ApiError(400, "Email already registered");
+    }
+    user.email = email.toLowerCase();
+  }
+
+  if (name !== undefined) {
+    user.name = name;
+  }
+
+  if (newPassword) {
+    const isMatch = await user.comparePassword(currentPassword || "");
+    if (!isMatch) {
+      throw new ApiError(400, "Current password is incorrect");
+    }
+    user.password = newPassword;
+  }
+
+  await user.save();
+
+  const updated = await User.findById(user._id)
+    .select("name email role department createdAt updatedAt")
+    .populate("department", "name category");
+
+  res.json(updated);
+});
+
+module.exports = { getOfficers, createOfficer, getProfile, updateProfile };

@@ -1,3 +1,5 @@
+import { formatMessage, getCopy, getIntlLocale } from './i18n';
+
 export const GRIEVANCE_LIFECYCLE = [
   {
     key: 'SUBMITTED',
@@ -30,6 +32,16 @@ export const GRIEVANCE_LIFECYCLE = [
       'The grievance lifecycle is complete and archived for transparency and audit accountability.',
   },
 ];
+
+export function getLifecycleStages(lang = 'en') {
+  const t = getCopy(lang);
+  return GRIEVANCE_LIFECYCLE.map((stage) => ({
+    key: stage.key,
+    label: t.common.lifecycle[stage.key]?.label || stage.label,
+    plainExplanation:
+      t.common.lifecycle[stage.key]?.plainExplanation || stage.plainExplanation,
+  }));
+}
 
 export const STATUS_META = {
   SUBMITTED: {
@@ -72,7 +84,7 @@ export const STATUS_META = {
 export function normalizePriority(priority) {
   if (!priority) return 'Medium';
   const upper = String(priority).toUpperCase();
-  if (upper === 'HIGH') return 'High';
+  if (upper === 'HIGH' || upper === 'CRITICAL') return 'High';
   if (upper === 'LOW') return 'Low';
   return 'Medium';
 }
@@ -98,22 +110,22 @@ export const PRIORITY_META = {
   },
 };
 
-export function formatDate(dateString) {
+export function formatDate(dateString, lang = 'en') {
   if (!dateString) return '—';
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-IN', {
+  return date.toLocaleDateString(getIntlLocale(lang), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
 
-export function formatDateTime(dateString) {
+export function formatDateTime(dateString, lang = 'en') {
   if (!dateString) return '—';
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('en-IN', {
+  return date.toLocaleString(getIntlLocale(lang), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -122,16 +134,26 @@ export function formatDateTime(dateString) {
   });
 }
 
-export function getPlainStatusExplanation(status, departmentName, resolutionNote) {
-  const stage = GRIEVANCE_LIFECYCLE.find((item) => item.key === status);
-  const base = stage ? stage.plainExplanation : 'Status update recorded in the grievance ledger.';
-  const deptText = departmentName ? ` Assigned unit: ${departmentName}.` : '';
-  const noteText = resolutionNote ? ` Officer note: "${resolutionNote}"` : '';
+export function getPlainStatusExplanation(
+  status,
+  departmentName,
+  resolutionNote,
+  lang = 'en'
+) {
+  const t = getCopy(lang);
+  const stages = getLifecycleStages(lang);
+  const stage = stages.find((item) => item.key === status);
+  const base = stage ? stage.plainExplanation : t.common.plainStatusDefault;
+  const deptText = departmentName
+    ? ` ${t.common.plainStatusAssignedUnit} ${departmentName}.`
+    : '';
+  const noteText = resolutionNote
+    ? ` ${t.common.plainStatusOfficerNote} "${resolutionNote}"`
+    : '';
   return `${base}${deptText}${noteText}`;
 }
 
-// Local pre-submission analyzer used purely to structure a readable pre-flight preview
-// before the official Node.js -> FastAPI AI pipeline executes on POST /api/grievances.
+// Local pre-submission analyzer kept in sync with backend taxonomy
 export function buildPreSubmissionPreview(description, departments = [], address = '') {
   const text = (description || '').trim();
   const lower = text.toLowerCase();
@@ -142,33 +164,54 @@ export function buildPreSubmissionPreview(description, departments = [], address
 
   if (/garbage|waste|trash|dump|sanitation|sweeping|bin|drain|sewage|कचरा/.test(lower)) {
     suggestedCategory = 'Waste Management';
-    suggestedPriority = /5 days|week|health|smell|overflow|hospital|school/.test(lower) ? 'High' : 'Medium';
+    suggestedPriority = /5 days|week|health|smell|overflow|hospital|school/.test(lower)
+      ? 'High'
+      : 'Medium';
     keywordMatch = ['waste', 'sanitation'];
   } else if (/water|pipe|leak|drinking|supply|tap|borewell|contamination|पानी/.test(lower)) {
     suggestedCategory = 'Water Supply';
-    suggestedPriority = /burst|continuous|days|flood|contaminated|no water/.test(lower) ? 'High' : 'Medium';
+    suggestedPriority = /burst|continuous|days|flood|contaminated|no water/.test(lower)
+      ? 'High'
+      : 'Medium';
     keywordMatch = ['water', 'supply'];
   } else if (/pothole|road|footpath|asphalt|bridge|highway|traffic|accident|सड़क|गड्ढा/.test(lower)) {
     suggestedCategory = 'Roads';
-    suggestedPriority = /accident|dangerous|highway|school|injured|deep/.test(lower) ? 'High' : 'Medium';
+    suggestedPriority = /accident|dangerous|highway|school|injured|deep/.test(lower)
+      ? 'High'
+      : 'Medium';
     keywordMatch = ['road', 'infrastructure'];
-  } else if (/light|street\s?light|lamp|dark|electricity|wire|pole|transformer|बिजली/.test(lower)) {
+  } else if (
+    /power outage|power cut|power cutoff|electricity|no power|blackout|voltage|transformer|feeder|power line|बिजली/.test(
+      lower
+    )
+  ) {
+    suggestedCategory = 'Electricity / Power Supply';
+    suggestedPriority = /cutoff|outage|blackout|spark|live wire|hospital|days|continuous/.test(lower)
+      ? 'High'
+      : 'Medium';
+    keywordMatch = ['electricity', 'power'];
+  } else if (/street\s?light|street\s?lamp|lamp\s?post|dark/.test(lower)) {
     suggestedCategory = 'Street Lighting';
-    suggestedPriority = /spark|live wire|dark|unsafe|hospital/.test(lower) ? 'High' : 'Medium';
-    keywordMatch = ['street', 'light', 'electric'];
+    suggestedPriority = /unsafe|hospital|accident/.test(lower) ? 'High' : 'Medium';
+    keywordMatch = ['street lighting', 'lighting'];
   }
 
   const matchedDept =
+    departments.find(
+      (d) => d.category?.toLowerCase() === suggestedCategory.toLowerCase()
+    ) ||
     departments.find((d) => {
       const hay = `${d.name} ${d.category}`.toLowerCase();
-      return (
-        d.category?.toLowerCase() === suggestedCategory.toLowerCase() ||
-        keywordMatch.some((kw) => hay.includes(kw))
-      );
-    }) || null;
+      return keywordMatch.some((kw) => hay.includes(kw));
+    }) ||
+    null;
 
-  const durationMatch = text.match(/(\b\d+\s*(?:day|days|week|weeks|hour|hours|month|months)\b|\bsince\s+[a-z0-9\s]+)/i);
-  const locationMatch = text.match(/(?:near|at|on|in|outside|opposite)\s+([A-Za-z0-9\s,.-]{4,45})/i);
+  const durationMatch = text.match(
+    /(\b\d+\s*(?:day|days|week|weeks|hour|hours|month|months)\b|\bsince\s+[a-z0-9\s]+)/i
+  );
+  const locationMatch = text.match(
+    /(?:near|at|on|in|outside|opposite)\s+([A-Za-z0-9\s,.-]{4,45})/i
+  );
 
   const firstSentence = text.split(/[.!?\n]/)[0]?.trim() || '';
   const suggestedTitle =
@@ -182,19 +225,22 @@ export function buildPreSubmissionPreview(description, departments = [], address
     suggestedDepartment: matchedDept ? matchedDept.name : 'Pending automated backend routing',
     suggestedSlaHours: matchedDept?.slaHours || 72,
     suggestedPriority,
-    extractedLocation: address.trim() || (locationMatch ? locationMatch[1].trim() : 'Not explicitly detected'),
+    extractedLocation:
+      address.trim() || (locationMatch ? locationMatch[1].trim() : 'Not explicitly detected'),
     extractedDuration: durationMatch ? durationMatch[0].trim() : 'Not specified in text',
   };
 }
 
-export function deriveNotificationsFromGrievances(grievances = []) {
+export function deriveNotificationsFromGrievances(grievances = [], lang = 'en') {
+  const t = getCopy(lang);
   const events = [];
 
   for (const g of grievances) {
-    const deptName = g.department?.name || 'Assigned Department';
-    const history = Array.isArray(g.statusHistory) && g.statusHistory.length > 0
-      ? g.statusHistory
-      : [{ status: g.status, changedAt: g.updatedAt || g.createdAt }];
+    const deptName = g.department?.name || t.common.assignedDepartmentFallback;
+    const history =
+      Array.isArray(g.statusHistory) && g.statusHistory.length > 0
+        ? g.statusHistory
+        : [{ status: g.status, changedAt: g.updatedAt || g.createdAt }];
 
     history.forEach((entry, idx) => {
       const eventId = `${g._id}-${entry.status}-${entry.changedAt || idx}`;
@@ -209,13 +255,18 @@ export function deriveNotificationsFromGrievances(grievances = []) {
         message: getPlainStatusExplanation(
           entry.status || g.status,
           deptName,
-          entry.status === g.status ? g.resolutionNote : ''
+          entry.status === g.status ? g.resolutionNote : '',
+          lang
         ),
         type: entry.status === 'RESOLVED' || entry.status === 'CLOSED' ? 'resolution' : 'status',
       });
     });
 
-    if (typeof g.slaRiskScore === 'number' && g.slaRiskScore >= 0.7 && !['RESOLVED', 'CLOSED'].includes(g.status)) {
+    if (
+      typeof g.slaRiskScore === 'number' &&
+      g.slaRiskScore >= 0.7 &&
+      !['RESOLVED', 'CLOSED'].includes(g.status)
+    ) {
       events.push({
         id: `${g._id}-sla-risk`,
         grievanceMongoId: g._id,
@@ -224,7 +275,9 @@ export function deriveNotificationsFromGrievances(grievances = []) {
         status: g.status,
         department: deptName,
         timestamp: g.updatedAt || g.createdAt,
-        message: `SLA escalation attention flagged (${Math.round(g.slaRiskScore * 100)}% SLA window elapsed).`,
+        message: formatMessage(t.common.slaEscalationNotice, {
+          pct: Math.round(g.slaRiskScore * 100),
+        }),
         type: 'sla',
       });
     }

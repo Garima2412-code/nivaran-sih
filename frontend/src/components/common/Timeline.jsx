@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Check, Clock } from 'lucide-react';
-import { GRIEVANCE_LIFECYCLE, formatDateTime } from '../../utils/grievanceHelpers';
+import { getLifecycleStages, formatDateTime } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { EDITORIAL_EASE } from '../../utils/motion';
 
 export default function Timeline({
@@ -9,9 +10,11 @@ export default function Timeline({
   statusHistory = [],
   orientation = 'vertical',
 }) {
+  const { language, t } = useTranslation();
+  const stages = getLifecycleStages(language);
   const currentIdx = Math.max(
     0,
-    GRIEVANCE_LIFECYCLE.findIndex((s) => s.key === currentStatus)
+    stages.findIndex((s) => s.key === currentStatus)
   );
 
   const historyMap = new Map();
@@ -29,14 +32,14 @@ export default function Timeline({
             <motion.div
               initial={{ width: 0 }}
               animate={{
-                width: `${(currentIdx / (GRIEVANCE_LIFECYCLE.length - 1)) * 100}%`,
+                width: `${(currentIdx / (stages.length - 1)) * 100}%`,
               }}
               transition={{ duration: 0.7, ease: EDITORIAL_EASE }}
               className="h-full bg-[#713B3B]"
             />
           </div>
           <div className="grid grid-cols-5 gap-4">
-            {GRIEVANCE_LIFECYCLE.map((stage, idx) => {
+            {stages.map((stage, idx) => {
               const isCompleted = idx < currentIdx;
               const isCurrent = idx === currentIdx;
               const timestamp = historyMap.get(stage.key);
@@ -71,7 +74,7 @@ export default function Timeline({
                   </p>
                   {timestamp && (
                     <p className="text-[11px] font-mono text-[#77766F]">
-                      {formatDateTime(timestamp)}
+                      {formatDateTime(timestamp, language)}
                     </p>
                   )}
                 </div>
@@ -85,11 +88,11 @@ export default function Timeline({
 
   return (
     <ol className="relative space-y-0">
-      {GRIEVANCE_LIFECYCLE.map((stage, idx) => {
+      {stages.map((stage, idx) => {
         const isCompleted = idx < currentIdx;
         const isCurrent = idx === currentIdx;
         const timestamp = historyMap.get(stage.key);
-        const isLast = idx === GRIEVANCE_LIFECYCLE.length - 1;
+        const isLast = idx === stages.length - 1;
 
         return (
           <motion.li
@@ -142,13 +145,13 @@ export default function Timeline({
                 </h4>
                 {isCurrent && (
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 bg-[#713B3B]/10 text-[#713B3B] border border-[#713B3B]/25">
-                    Current Stage
+                    {t.detail.currentStage}
                   </span>
                 )}
               </div>
               {timestamp && (
                 <span className="text-xs font-mono text-[#585751] tabular-nums">
-                  {formatDateTime(timestamp)}
+                  {formatDateTime(timestamp, language)}
                 </span>
               )}
             </div>

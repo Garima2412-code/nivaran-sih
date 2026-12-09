@@ -7,6 +7,7 @@ import {
   getStoredUser,
   isTokenExpired,
   persistAuthSession,
+  updateStoredUser,
 } from '../services/api';
 import { loginRequest, registerRequest } from '../services/authService';
 
@@ -66,6 +67,14 @@ export function AuthProvider({ children }) {
     setSessionNotice('');
   }, []);
 
+  const updateUserProfile = useCallback((profileUpdates) => {
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...profileUpdates };
+      updateStoredUser(next);
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -78,8 +87,9 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      updateUserProfile,
     }),
-    [user, sessionNotice, clearNotice, login, register, logout]
+    [user, sessionNotice, clearNotice, login, register, logout, updateUserProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

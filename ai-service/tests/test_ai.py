@@ -847,3 +847,30 @@ def test_fallback_mode_still_produces_full_classification():
     assert body["summary"]
 
     assert "fallback" in body["reason"].lower()
+
+
+def test_electricity_and_street_lighting_separation():
+    """
+    Confirms that power outage / electricity cutoff complaints map to
+    'Electricity / Power Supply' while streetlight issues remain 'Street Lighting'.
+    """
+    power_resp = client.post(
+        "/api/ai/analyze",
+        json={"complaint": "Electricity cutoff from 2 days continuously"},
+    )
+    assert power_resp.status_code == 200
+    power_body = power_resp.json()
+    assert power_body["department"] == "Electricity / Power Supply"
+    assert power_body["category"] == "Electricity / Power Supply"
+    assert power_body["priority"] == "HIGH"
+
+    light_resp = client.post(
+        "/api/ai/analyze",
+        json={
+            "complaint": "Streetlights along Sector 4 walkway have remained off since Monday evening."
+        },
+    )
+    assert light_resp.status_code == 200
+    light_body = light_resp.json()
+    assert light_body["department"] == "Street Lighting"
+    assert light_body["category"] == "Street Lighting"

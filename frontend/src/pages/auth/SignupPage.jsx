@@ -5,11 +5,14 @@ import { ArrowRight, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import BrandMark from '../../components/common/BrandMark';
 import Button from '../../components/common/Button';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
+import LanguageSelector from '../../components/common/LanguageSelector';
 import { useAuth } from '../../hooks/useAuth';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function SignupPage() {
   const { register, isAuthenticated, user } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -30,20 +33,20 @@ export default function SignupPage() {
   const validate = () => {
     const errors = {};
     if (!name.trim()) {
-      errors.name = 'Full name is required.';
+      errors.name = t.auth.signup.nameRequired;
     }
     if (!email.trim()) {
-      errors.email = 'Email address is required.';
+      errors.email = t.auth.signup.emailRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errors.email = 'Enter a valid email address.';
+      errors.email = t.auth.signup.emailInvalid;
     }
     if (!password) {
-      errors.password = 'Password is required.';
+      errors.password = t.auth.signup.passwordRequired;
     } else if (password.length < 6) {
-      errors.password = 'Password must be at least 6 characters.';
+      errors.password = t.auth.signup.passwordMin;
     }
     if (confirmPassword !== password) {
-      errors.confirmPassword = 'Passwords do not match.';
+      errors.confirmPassword = t.auth.signup.passwordMismatch;
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -64,7 +67,7 @@ export default function SignupPage() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setServerError(result.error);
+      setServerError(result.error || t.auth.regFailed);
       return;
     }
 
@@ -80,42 +83,44 @@ export default function SignupPage() {
       <div className="lg:col-span-5 bg-[#242725] text-[#F6F3EC] p-8 sm:p-12 lg:p-14 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#3A3E3B]">
         <div className="space-y-8">
           <Link to="/" aria-label="Return to JanSahayAI Home">
-            <BrandMark inverted subtitle="Civic Grievance Platform" />
+            <BrandMark inverted subtitle={t.nav.platformSubtitle} />
           </Link>
 
           <div className="space-y-4 pt-6 border-t border-white/15">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A68B59]">
-              Citizen Registration
+              {t.auth.signup.panelEyebrow}
             </p>
             <h1 className="font-editorial text-3xl sm:text-4xl leading-tight text-[#FFFFFF]">
-              Create a verified citizen account to lodge and track issues.
+              {t.auth.signup.panelHeading}
             </h1>
             <p className="text-sm text-[#B9B4AA] leading-relaxed max-w-md">
-              Registration assigns the standard citizen role automatically, granting immediate access to AI-assisted grievance submission, timeline tracking, and plain-language status notifications.
+              {t.auth.signup.panelDesc}
             </p>
           </div>
         </div>
 
         <div className="pt-10 border-t border-white/10 mt-10 text-xs text-[#B9B4AA] space-y-1.5">
-          <p className="font-semibold text-[#F6F3EC]">Privacy &amp; Data Scope</p>
-          <p>
-            Only your full name, email address, and encrypted password credential are required to register.
-          </p>
+          <p className="font-semibold text-[#F6F3EC]">{t.auth.signup.privacyTitle}</p>
+          <p>{t.auth.signup.privacyDesc}</p>
         </div>
       </div>
 
       {/* Right Form */}
-      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12 lg:p-16">
-        <div className="w-full max-w-md space-y-7">
+      <div className="lg:col-span-7 flex flex-col justify-center p-6 sm:p-12 lg:p-16">
+        <div className="w-full max-w-md mx-auto space-y-7">
+          <div className="flex justify-end">
+            <LanguageSelector id="signup-lang-select" label={t.common.selectLanguage} />
+          </div>
+
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-              New Account
+              {t.auth.signup.formEyebrow}
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725]">
-              Register as a Citizen
+              {t.auth.signup.formHeading}
             </h2>
             <p className="text-sm text-[#585751]">
-              All fields below are validated directly against the platform registration service.
+              {t.auth.signup.formDesc}
             </p>
           </div>
 
@@ -132,7 +137,7 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <FormField
               id="signup-name"
-              label="Full Name"
+              label={t.auth.signup.nameLabel}
               error={fieldErrors.name}
               required
             >
@@ -142,14 +147,14 @@ export default function SignupPage() {
                 autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Anita Sharma"
+                placeholder={t.auth.signup.namePlaceholder}
                 className={inputBaseClass}
               />
             </FormField>
 
             <FormField
               id="signup-email"
-              label="Email Address"
+              label={t.auth.signup.emailLabel}
               error={fieldErrors.email}
               required
             >
@@ -159,15 +164,15 @@ export default function SignupPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+                placeholder={t.auth.signup.emailPlaceholder}
                 className={inputBaseClass}
               />
             </FormField>
 
             <FormField
               id="signup-password"
-              label="Password"
-              hint="Minimum 6 characters"
+              label={t.auth.signup.passwordLabel}
+              hint={t.auth.signup.passwordHint}
               error={fieldErrors.password}
               required
             >
@@ -178,13 +183,13 @@ export default function SignupPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder={t.auth.signup.passwordPlaceholder}
                   className={`${inputBaseClass} pr-11`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#585751] hover:text-[#242725] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -194,7 +199,7 @@ export default function SignupPage() {
 
             <FormField
               id="signup-confirm-password"
-              label="Confirm Password"
+              label={t.auth.signup.confirmLabel}
               error={fieldErrors.confirmPassword}
               required
             >
@@ -204,7 +209,7 @@ export default function SignupPage() {
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
+                placeholder={t.auth.signup.confirmPlaceholder}
                 className={inputBaseClass}
               />
             </FormField>
@@ -217,19 +222,19 @@ export default function SignupPage() {
                 loading={submitting}
                 className="w-full"
               >
-                <span>{submitting ? 'Creating Account...' : 'Create Citizen Account'}</span>
+                <span>{submitting ? t.auth.signup.creating : t.auth.signup.createBtn}</span>
                 {!submitting && <ArrowRight className="w-4 h-4" />}
               </Button>
             </div>
           </form>
 
           <div className="pt-5 border-t border-[#D6CFC2] flex flex-wrap items-center justify-between gap-2 text-sm text-[#585751]">
-            <span>Already registered?</span>
+            <span>{t.auth.signup.alreadyRegistered}</span>
             <Link
               to="/login"
               className="font-semibold text-[#713B3B] hover:underline underline-offset-4"
             >
-              Sign In Instead
+              {t.auth.signup.signInInstead}
             </Link>
           </div>
         </div>

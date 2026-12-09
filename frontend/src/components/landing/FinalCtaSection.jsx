@@ -4,9 +4,12 @@ import { ArrowRight } from 'lucide-react';
 import Button from '../common/Button';
 import { Reveal } from '../common/Reveal';
 import { useAuth } from '../../hooks/useAuth';
+import { useTranslation } from '../../utils/i18n';
 
 export default function FinalCtaSection() {
   const { isAuthenticated, user } = useAuth();
+  const { t } = useTranslation();
+
   const primaryPath = isAuthenticated
     ? user?.role === 'citizen'
       ? '/citizen/lodge'
@@ -20,22 +23,24 @@ export default function FinalCtaSection() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E8E3D9]/80">
-                Citizen Participation
+                {t.finalCta.eyebrow}
               </p>
               <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[2.65rem] leading-tight text-[#FFFFFF]">
-                Report a public issue in minutes and follow it until resolution.
+                {t.finalCta.heading}
               </h2>
             </div>
             <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
               <Link to={primaryPath}>
                 <Button variant="secondary" size="lg">
-                  <span>{isAuthenticated ? 'Go to Workspace' : 'Create Citizen Account'}</span>
+                  <span>
+                    {isAuthenticated ? t.finalCta.goToWorkspace : t.finalCta.createAccount}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Link to="/track">
                 <Button variant="outlineLight" size="lg">
-                  Track a Grievance
+                  {t.finalCta.trackGrievance}
                 </Button>
               </Link>
             </div>

@@ -50,6 +50,8 @@ const analyzeGrievance = async (description, location = {}) => {
       // AI-generated explanation
       summary: data.summary || "",
       reason: data.reason || "",
+      duplicateOf: Array.isArray(data.duplicate_of) ? data.duplicate_of : [],
+      slaRiskScore: typeof data.sla_risk_score === "number" ? data.sla_risk_score : 0,
 
       // Extracted information
       location: data.location || null,
@@ -79,6 +81,8 @@ const analyzeGrievance = async (description, location = {}) => {
       priority: "MEDIUM",
       summary: "",
       reason: "",
+      duplicateOf: [],
+      slaRiskScore: 0,
       location: null,
       duration: null,
       confidence: 0,

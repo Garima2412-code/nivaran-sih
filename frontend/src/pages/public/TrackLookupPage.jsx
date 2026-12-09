@@ -9,10 +9,12 @@ import { useAuth } from '../../hooks/useAuth';
 import { getMyGrievances, getAllGrievances, getGrievanceById } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { formatDate } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function TrackLookupPage() {
   const { isAuthenticated, isStaff } = useAuth();
+  const { language, t } = useTranslation();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -24,7 +26,7 @@ export default function TrackLookupPage() {
     e.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) {
-      setError('Enter a Grievance ID (e.g. GRV-2026-...) or record ID.');
+      setError(t.track.emptyQueryError);
       return;
     }
 
@@ -50,7 +52,7 @@ export default function TrackLookupPage() {
       );
       setMatches(filtered);
     } catch (err) {
-      setError(extractApiError(err, 'Unable to look up grievance.'));
+      setError(extractApiError(err, t.track.unableToLookup));
     } finally {
       setSearching(false);
     }
@@ -61,13 +63,13 @@ export default function TrackLookupPage() {
       <div className="max-w-3xl mx-auto px-5 sm:px-8">
         <div className="border-b border-[#D6CFC2] pb-6 mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            Grievance Tracking
+            {t.track.eyebrow}
           </p>
           <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-[#242725] mt-2">
-            Track the status of a civic submission.
+            {t.track.heading}
           </h1>
           <p className="text-sm sm:text-base text-[#585751] mt-2 leading-relaxed">
-            Follow your complaint through every stage from submission to departmental closure.
+            {t.track.subheading}
           </p>
         </div>
 
@@ -77,23 +79,23 @@ export default function TrackLookupPage() {
               <Lock className="w-5 h-5 text-[#713B3B] mt-0.5 shrink-0" />
               <div className="space-y-2">
                 <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                  Authentication required for grievance records
+                  {t.track.authRequiredTitle}
                 </h2>
                 <p className="text-sm text-[#585751] leading-relaxed">
-                  To protect citizen privacy and prevent unauthorized inspection of personal addresses or complaints, grievance records are accessible only after signing in with your registered account.
+                  {t.track.authRequiredDesc}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-3 pt-2 border-t border-[#E8E3D9]">
               <Link to="/login" state={{ from: '/track' }}>
                 <Button variant="primary" size="md">
-                  <span>Sign In to Track</span>
+                  <span>{t.track.signInToTrack}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Link to="/signup">
                 <Button variant="outline" size="md">
-                  Create Citizen Account
+                  {t.track.createCitizenAccount}
                 </Button>
               </Link>
             </div>
@@ -106,8 +108,8 @@ export default function TrackLookupPage() {
             >
               <FormField
                 id="track-query"
-                label="Grievance Reference ID or Title"
-                hint="e.g. GRV-2026-10492"
+                label={t.track.queryLabel}
+                hint={t.track.queryHint}
                 error={error}
                 required
               >
@@ -117,12 +119,12 @@ export default function TrackLookupPage() {
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Enter GRV-2026-... or keyword"
+                    placeholder={t.track.queryPlaceholder}
                     className={inputBaseClass}
                   />
                   <Button type="submit" variant="primary" size="md" loading={searching} className="shrink-0">
                     <Search className="w-4 h-4" />
-                    <span>{searching ? 'Searching...' : 'Find Record'}</span>
+                    <span>{searching ? t.track.searching : t.track.findRecord}</span>
                   </Button>
                 </div>
               </FormField>
@@ -132,19 +134,21 @@ export default function TrackLookupPage() {
               <div className="border border-[#D6CFC2] bg-[#FAF8F4]">
                 <div className="px-5 py-3.5 border-b border-[#D6CFC2] flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[#585751]">
-                    Matching Records ({matches.length})
+                    {t.track.matchingRecords} ({matches.length})
                   </span>
                   <Link
                     to={isStaff ? '/staff/grievances' : '/citizen/grievances'}
                     className="text-xs font-medium text-[#713B3B] hover:underline"
                   >
-                    View Full Ledger
+                    {t.track.viewFullLedger}
                   </Link>
                 </div>
 
                 {matches.length === 0 ? (
                   <p className="p-6 text-sm text-[#585751]">
-                    No grievances matched “{query}”. Verify the Reference ID or inspect your full list.
+                    {t.track.noMatchesPrefix}
+                    {query}
+                    {t.track.noMatchesSuffix}
                   </p>
                 ) : (
                   <ul className="divide-y divide-[#E8E3D9]">
@@ -162,7 +166,8 @@ export default function TrackLookupPage() {
                               {g.title}
                             </p>
                             <p className="text-xs text-[#585751] mt-0.5">
-                              {g.department?.name || 'Pending routing'} · Filed {formatDate(g.createdAt)}
+                              {g.department?.name || t.common.pendingRouting} · {t.track.filed}{' '}
+                              {formatDate(g.createdAt, language)}
                             </p>
                           </div>
                           <div className="flex items-center gap-3">

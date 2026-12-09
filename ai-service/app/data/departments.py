@@ -57,28 +57,27 @@ DEPARTMENT_CONFIG: Dict[str, DepartmentConfig] = {
     "Street Lighting": {
         "sub_categories": ["Streetlight Not Working", "Damaged Streetlight"],
         "sla_hours": 72,
-        "routing_office": "Electrical Maintenance Division",
+        "routing_office": "Street Lighting Division",
         "escalation_levels": ["Lineman", "Junior Engineer", "Assistant Engineer"],
         "default_priority": "MEDIUM",
     },
-
-"Electricity / Power Supply": {
-    "sub_categories": [
-        "Power Outage / Cutoff",
-        "Voltage Fluctuation",
-        "Transformer / Feeder Fault",
-        "Damaged Power Line",
-    ],
-    "sla_hours": 48,
-    "routing_office": "Electricity Board",
-    "escalation_levels": [
-        "Lineman",
-        "Junior Engineer",
-        "Assistant Engineer",
-        "Executive Engineer",
-    ],
-    "default_priority": "HIGH",
-},
+    "Electricity / Power Supply": {
+        "sub_categories": [
+            "Power Outage / Cutoff",
+            "Voltage Fluctuation",
+            "Transformer / Feeder Fault",
+            "Damaged Power Line",
+        ],
+        "sla_hours": 48,
+        "routing_office": "Electricity Board",
+        "escalation_levels": [
+            "Lineman",
+            "Junior Engineer",
+            "Assistant Engineer",
+            "Executive Engineer",
+        ],
+        "default_priority": "HIGH",
+    },
 
     "Parks and Horticulture": {
         "sub_categories": ["Park Maintenance", "Fallen Tree", "Overgrown Vegetation"],

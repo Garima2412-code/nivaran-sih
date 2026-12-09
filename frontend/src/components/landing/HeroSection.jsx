@@ -4,51 +4,26 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Search } from 'lucide-react';
 import Button from '../common/Button';
 import { useAuth } from '../../hooks/useAuth';
-import { PUBLIC_COPY } from '../../utils/i18n';
+import { useTranslation } from '../../utils/i18n';
 import { EDITORIAL_EASE } from '../../utils/motion';
-
-const DEMO_CASES = [
-  {
-    raw: '“Broken water pipeline on 2nd Cross has been flooding the lane for two days.”',
-    category: 'Water Supply',
-    department: 'Water Supply Board',
-    priority: 'High',
-    sla: '48 hrs',
-    stage: 3,
-  },
-  {
-    raw: '“Deep pothole near the MG Road bus stop caused two near-accidents this morning.”',
-    category: 'Roads',
-    department: 'Roads & Infrastructure',
-    priority: 'High',
-    sla: '96 hrs',
-    stage: 2,
-  },
-  {
-    raw: '“Streetlights along Sector 4 walkway have remained off since Monday evening.”',
-    category: 'Street Lighting',
-    department: 'Electricity Board',
-    priority: 'Medium',
-    sla: '48 hrs',
-    stage: 4,
-  },
-];
 
 const STAGES = ['SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 
-export default function HeroSection({ lang = 'en' }) {
+export default function HeroSection() {
   const { isAuthenticated, user } = useAuth();
-  const t = PUBLIC_COPY[lang] || PUBLIC_COPY.en;
+  const { t } = useTranslation();
   const [activeCaseIndex, setActiveCaseIndex] = useState(0);
+
+  const demoCases = t.hero.demoCases;
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveCaseIndex((prev) => (prev + 1) % DEMO_CASES.length);
+      setActiveCaseIndex((prev) => (prev + 1) % demoCases.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, []);
+  }, [demoCases.length]);
 
-  const currentCase = DEMO_CASES[activeCaseIndex];
+  const currentCase = demoCases[activeCaseIndex % demoCases.length];
   const lodgeTarget =
     isAuthenticated && user?.role === 'citizen'
       ? '/citizen/lodge'
@@ -86,7 +61,7 @@ export default function HeroSection({ lang = 'en' }) {
             >
               <span className="w-2 h-2 bg-[#713B3B]" aria-hidden="true" />
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#585751]">
-                {t.heroEyebrow}
+                {t.hero.eyebrow}
               </span>
             </motion.div>
 
@@ -96,7 +71,7 @@ export default function HeroSection({ lang = 'en' }) {
               transition={{ duration: 0.6, delay: 0.06, ease: EDITORIAL_EASE }}
               className="font-editorial text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.08] text-[#242725] max-w-2xl"
             >
-              {t.heroHeadline}
+              {t.hero.headline}
             </motion.h1>
 
             <motion.p
@@ -105,7 +80,7 @@ export default function HeroSection({ lang = 'en' }) {
               transition={{ duration: 0.55, delay: 0.14, ease: EDITORIAL_EASE }}
               className="text-base sm:text-lg text-[#585751] leading-relaxed max-w-xl"
             >
-              {t.heroSubhead}
+              {t.hero.subhead}
             </motion.p>
 
             <motion.div
@@ -116,7 +91,7 @@ export default function HeroSection({ lang = 'en' }) {
             >
               <Link to={lodgeTarget}>
                 <Button variant="primary" size="lg">
-                  <span>{t.ctaLodge}</span>
+                  <span>{t.hero.ctaLodge}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
@@ -124,7 +99,7 @@ export default function HeroSection({ lang = 'en' }) {
               <Link to="/track">
                 <Button variant="outline" size="lg">
                   <Search className="w-4 h-4" />
-                  <span>{t.ctaTrack}</span>
+                  <span>{t.hero.ctaTrack}</span>
                 </Button>
               </Link>
             </motion.div>
@@ -138,26 +113,26 @@ export default function HeroSection({ lang = 'en' }) {
             >
               <div>
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[#77766F] font-semibold">
-                  Intake Model
+                  {t.hero.intakeModelLabel}
                 </p>
                 <p className="text-sm font-medium text-[#242725] mt-1">
-                  Natural-language &amp; multilingual
+                  {t.hero.intakeModelValue}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[#77766F] font-semibold">
-                  Routing Architecture
+                  {t.hero.routingArchLabel}
                 </p>
                 <p className="text-sm font-medium text-[#242725] mt-1">
-                  Automated department triage
+                  {t.hero.routingArchValue}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[#77766F] font-semibold">
-                  Accountability
+                  {t.hero.accountabilityLabel}
                 </p>
                 <p className="text-sm font-medium text-[#242725] mt-1">
-                  5-stage SLA lifecycle ledger
+                  {t.hero.accountabilityValue}
                 </p>
               </div>
             </motion.div>
@@ -174,14 +149,14 @@ export default function HeroSection({ lang = 'en' }) {
               <div className="flex items-center justify-between border-b border-white/15 pb-4">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.16em] text-[#A68B59] font-semibold">
-                    Live Dispatch Schematic
+                    {t.hero.schematicEyebrow}
                   </p>
                   <p className="font-heading text-sm font-medium text-[#F6F3EC] mt-0.5">
-                    From Citizen Narrative to Verified Resolution
+                    {t.hero.schematicSub}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {DEMO_CASES.map((_, idx) => (
+                  {demoCases.map((_, idx) => (
                     <button
                       key={idx}
                       type="button"
@@ -198,8 +173,8 @@ export default function HeroSection({ lang = 'en' }) {
               {/* Stage 1: Citizen Input */}
               <div className="pt-5 pb-4 border-b border-white/10">
                 <div className="flex items-center justify-between text-[11px] text-[#B9B4AA] uppercase tracking-[0.1em] mb-2">
-                  <span>01 / Citizen Statement</span>
-                  <span className="font-mono text-[#A68B59]">NLP Extraction</span>
+                  <span>{t.hero.stage01}</span>
+                  <span className="font-mono text-[#A68B59]">{t.hero.nlpExtraction}</span>
                 </div>
                 <motion.p
                   key={activeCaseIndex}
@@ -245,7 +220,7 @@ export default function HeroSection({ lang = 'en' }) {
               >
                 <div className="bg-[#2B2F2C] p-3.5">
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#B9B4AA]">
-                    Category
+                    {t.hero.category}
                   </p>
                   <p className="text-sm font-medium text-[#F6F3EC] mt-1">
                     {currentCase.category}
@@ -253,7 +228,7 @@ export default function HeroSection({ lang = 'en' }) {
                 </div>
                 <div className="bg-[#2B2F2C] p-3.5">
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#B9B4AA]">
-                    Assigned Unit
+                    {t.hero.assignedUnit}
                   </p>
                   <p className="text-sm font-medium text-[#E3A98F] mt-1">
                     {currentCase.department}
@@ -261,15 +236,15 @@ export default function HeroSection({ lang = 'en' }) {
                 </div>
                 <div className="bg-[#2B2F2C] p-3.5">
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#B9B4AA]">
-                    Priority
+                    {t.hero.priority}
                   </p>
                   <p className="text-sm font-medium text-[#F6F3EC] mt-1">
-                    {currentCase.priority}
+                    {t.common.priorities[currentCase.priority] || currentCase.priority}
                   </p>
                 </div>
                 <div className="bg-[#2B2F2C] p-3.5">
                   <p className="text-[10px] uppercase tracking-[0.12em] text-[#B9B4AA]">
-                    Target SLA Window
+                    {t.hero.targetSla}
                   </p>
                   <p className="text-sm font-mono tabular-nums text-[#F6F3EC] mt-1">
                     {currentCase.sla}
@@ -280,8 +255,10 @@ export default function HeroSection({ lang = 'en' }) {
               {/* Stage 3: Lifecycle Ledger */}
               <div className="pt-5">
                 <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.12em] text-[#B9B4AA] mb-3">
-                  <span>03 / Status Progression</span>
-                  <span className="font-mono text-[#F6F3EC]">{STAGES[currentCase.stage]}</span>
+                  <span>{t.hero.stage03}</span>
+                  <span className="font-mono text-[#F6F3EC]">
+                    {t.common.statuses[STAGES[currentCase.stage]] || STAGES[currentCase.stage]}
+                  </span>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {STAGES.map((stage, idx) => {
@@ -303,7 +280,7 @@ export default function HeroSection({ lang = 'en' }) {
                             isCurrent ? 'text-[#F6F3EC]' : 'text-[#9B968C]'
                           }`}
                         >
-                          {stage}
+                          {t.common.statuses[stage] || stage}
                         </p>
                       </div>
                     );

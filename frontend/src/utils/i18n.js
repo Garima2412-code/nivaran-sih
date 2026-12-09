@@ -1,95 +1,83 @@
+import { useLanguage } from '../context/LanguageContext';
+import en from './locales/en';
+import hi from './locales/hi';
+import mr from './locales/mr';
+import ta from './locales/ta';
+import te from './locales/te';
+
 export const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी' },
-  { code: 'mr', label: 'मराठी' },
-  { code: 'ta', label: 'தமிழ்' },
-  { code: 'te', label: 'తెలుగు' },
+  { code: 'en', label: 'English', intlLocale: 'en-IN' },
+  { code: 'hi', label: 'हिन्दी', intlLocale: 'hi-IN' },
+  { code: 'mr', label: 'मराठी', intlLocale: 'mr-IN' },
+  { code: 'ta', label: 'தமிழ்', intlLocale: 'ta-IN' },
+  { code: 'te', label: 'తెలుగు', intlLocale: 'te-IN' },
 ];
 
-export const PUBLIC_COPY = {
-  en: {
-    brand: 'JanSahayAI',
-    tagline: 'Civic Grievance Intelligence',
-    navHome: 'Home',
-    navHowItWorks: 'How It Works',
-    navFeatures: 'Features',
-    navAbout: 'About',
-    navContact: 'Contact',
-    navLogin: 'Login',
-    navGetStarted: 'Get Started',
-    heroEyebrow: 'Intelligent Civic Grievance Infrastructure',
-    heroHeadline: 'Every civic concern deserves to be heard.',
-    heroSubhead:
-      'JanSahayAI helps citizens report public issues, connect with the right authorities and track their resolution through an intelligent, transparent grievance management system.',
-    ctaLodge: 'Lodge a Grievance',
-    ctaTrack: 'Track a Grievance',
-  },
-  hi: {
-    brand: 'JanSahayAI',
-    tagline: 'नागरिक शिकायत प्रबंधन मंच',
-    navHome: 'होम',
-    navHowItWorks: 'कार्यप्रणाली',
-    navFeatures: 'विशेषताएँ',
-    navAbout: 'परिचय',
-    navContact: 'संपर्क',
-    navLogin: 'लॉगिन',
-    navGetStarted: 'शुरू करें',
-    heroEyebrow: 'बुद्धिमत्तापूर्ण नागरिक शिकायत प्रणाली',
-    heroHeadline: 'हर नागरिक समस्या को सुनी जाने की आवश्यकता है।',
-    heroSubhead:
-      'JanSahayAI नागरिकों को जन-समस्याएँ दर्ज करने, सही विभाग से जुड़ने और पारदर्शी प्रक्रिया के माध्यम से समाधान ट्रैक करने में सहायता करता है।',
-    ctaLodge: 'शिकायत दर्ज करें',
-    ctaTrack: 'शिकायत ट्रैक करें',
-  },
-  mr: {
-    brand: 'JanSahayAI',
-    tagline: 'नागरी तक्रार निवारण प्रणाली',
-    navHome: 'मुख्यपृष्ठ',
-    navHowItWorks: 'कार्यपद्धती',
-    navFeatures: 'वैशिष्ट्ये',
-    navAbout: 'माहिती',
-    navContact: 'संपर्क',
-    navLogin: 'लॉगिन',
-    navGetStarted: 'सुरू करा',
-    heroEyebrow: 'पारदर्शक नागरी तक्रार व्यवस्थापन',
-    heroHeadline: 'प्रत्येक नागरी तक्रारीची दखल घेतली गेली पाहिजे.',
-    heroSubhead:
-      'JanSahayAI नागरिकांना सार्वजनिक समस्या मांडण्यास, योग्य विभागाशी जोडण्यास आणि पारदर्शकपणे निराकरण तपासण्यास मदत करते.',
-    ctaLodge: 'तक्रार नोंदवा',
-    ctaTrack: 'तक्रार ट्रॅक करा',
-  },
-  ta: {
-    brand: 'JanSahayAI',
-    tagline: 'குடிமக்கள் குறை தீர்வு தளம்',
-    navHome: 'முகப்பு',
-    navHowItWorks: 'செயல்முறை',
-    navFeatures: 'அம்சங்கள்',
-    navAbout: 'பற்றி',
-    navContact: 'தொடர்பு',
-    navLogin: 'உள்நுழை',
-    navGetStarted: 'தொடங்கவும்',
-    heroEyebrow: 'தெளிவான குடிமக்கள் குறை தீர்வு அமைப்பு',
-    heroHeadline: 'ஒவ்வொரு குடிமக்கள் குறையும் கேட்கப்பட வேண்டும்.',
-    heroSubhead:
-      'JanSahayAI பொதுப் பிரச்சினைகளைப் பதிவு செய்யவும், சரியான துறையுடன் இணைக்கவும், வெளிப்படையாகத் தீர்வைப் பின்தொடரவும் உதவுகிறது.',
-    ctaLodge: 'புகார் பதிவு செய்க',
-    ctaTrack: 'புகாரைக் கண்காணிக்க',
-  },
-  te: {
-    brand: 'JanSahayAI',
-    tagline: 'పౌర ఫిర్యాదుల పరిష్కార వేదిక',
-    navHome: 'హోమ్',
-    navHowItWorks: 'పనిచేయు విధానం',
-    navFeatures: 'ప్రత్యేకతలు',
-    navAbout: 'మా గురించి',
-    navContact: 'సంప్రదించండి',
-    navLogin: 'లాగిన్',
-    navGetStarted: 'ప్రారంభించండి',
-    heroEyebrow: 'పారదర్శక పౌర ఫిర్యాదుల వ్యవస్థ',
-    heroHeadline: 'ప్రతి పౌరుని సమస్య వినబడాల్సిన అవసరం ఉంది.',
-    heroSubhead:
-      'JanSahayAI పౌరులు ప్రజా సమస్యలను నివేదించడానికి, సరైన విభాగాన్ని చేరుకోవడానికి మరియు పరిష్కారాన్ని పారదర్శకంగా ట్రాక్ చేయడానికి సహాయపడుతుంది.',
-    ctaLodge: 'ఫిర్యాదు నమోదు చేయండి',
-    ctaTrack: 'ఫిర్యాదు ట్రాక్ చేయండి',
-  },
-};
+export const TRANSLATIONS = { en, hi, mr, ta, te };
+
+function mergeWithFallback(target, fallback) {
+  if (Array.isArray(fallback)) {
+    return Array.isArray(target) && target.length > 0 ? target : fallback;
+  }
+  if (fallback && typeof fallback === 'object') {
+    const out = { ...fallback };
+    if (target && typeof target === 'object') {
+      for (const key of Object.keys(fallback)) {
+        out[key] = mergeWithFallback(target[key], fallback[key]);
+      }
+    }
+    return out;
+  }
+  return target !== undefined && target !== null && target !== '' ? target : fallback;
+}
+
+export function getCopy(lang = 'en') {
+  const selected = TRANSLATIONS[lang];
+  if (!selected || lang === 'en') return en;
+  return mergeWithFallback(selected, en);
+}
+
+export function getIntlLocale(lang = 'en') {
+  const entry = LANGUAGES.find((l) => l.code === lang);
+  return entry ? entry.intlLocale : 'en-IN';
+}
+
+export function formatMessage(template = '', vars = {}) {
+  return Object.entries(vars).reduce(
+    (acc, [key, value]) => acc.replaceAll(`{${key}}`, String(value ?? '')),
+    template
+  );
+}
+
+export function useTranslation() {
+  const { language, changeLanguage } = useLanguage();
+  const t = getCopy(language);
+  const intlLocale = getIntlLocale(language);
+  return { language, changeLanguage, t, intlLocale, formatMessage };
+}
+
+// Backwards-compatible export for components referencing PUBLIC_COPY
+export const PUBLIC_COPY = Object.fromEntries(
+  LANGUAGES.map(({ code }) => {
+    const c = getCopy(code);
+    return [
+      code,
+      {
+        brand: c.common.brand,
+        tagline: c.common.tagline,
+        navHome: c.nav.home,
+        navHowItWorks: c.nav.howItWorks,
+        navFeatures: c.nav.features,
+        navAbout: c.nav.about,
+        navContact: c.nav.contact,
+        navLogin: c.nav.login,
+        navGetStarted: c.nav.getStarted,
+        heroEyebrow: c.hero.eyebrow,
+        heroHeadline: c.hero.headline,
+        heroSubhead: c.hero.subhead,
+        ctaLodge: c.hero.ctaLodge,
+        ctaTrack: c.hero.ctaTrack,
+      },
+    ];
+  })
+);

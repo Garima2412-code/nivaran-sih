@@ -18,21 +18,23 @@ import { getAllGrievances } from '../../services/grievanceService';
 import { getAtRiskGrievances, recalculateSlaRisk } from '../../services/slaService';
 import { extractApiError } from '../../services/api';
 import { formatDate, normalizePriority } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function StaffDashboard() {
   const { user, isAdmin } = useAuth();
+  const { language, t, formatMessage } = useTranslation();
   const [grievances, setGrievances] = useState([]);
   const [atRiskData, setAtRiskData] = useState({ threshold: 0.7, count: 0, grievances: [] });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
 
   const [recalculating, setRecalculating] = useState(false);
-  const [recalcResult, setRecalcResult] = useState('');
+  const [recalcStats, setRecalcStats] = useState(null);
 
   const loadDashboard = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
-    setError('');
+    setError(null);
     try {
       const [allList, slaRes] = await Promise.all([
         getAllGrievances(),
@@ -41,7 +43,7 @@ export default function StaffDashboard() {
       setGrievances(Array.isArray(allList) ? allList : []);
       setAtRiskData(slaRes || { threshold: 0.7, count: 0, grievances: [] });
     } catch (err) {
-      setError(extractApiError(err, 'Unable to load command center data.'));
+      setError({ message: extractApiError(err, '') });
     } finally {
       setLoading(false);
     }
@@ -54,10 +56,10 @@ export default function StaffDashboard() {
         if (!active) return;
         setGrievances(Array.isArray(allList) ? allList : []);
         setAtRiskData(slaRes || { threshold: 0.7, count: 0, grievances: [] });
-        setError('');
+        setError(null);
       })
       .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load command center data.'));
+        if (active) setError({ message: extractApiError(err, '') });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -69,15 +71,17 @@ export default function StaffDashboard() {
 
   const handleRecalculateSla = async () => {
     setRecalculating(true);
-    setRecalcResult('');
+    setRecalcStats(null);
     try {
       const res = await recalculateSlaRisk();
-      setRecalcResult(
-        `Checked ${res.checked} open grievances: ${res.updated} updated, ${res.escalated} at or past SLA deadline.`
-      );
+      setRecalcStats({
+        checked: res.checked,
+        updated: res.updated,
+        escalated: res.escalated,
+      });
       await loadDashboard();
     } catch (err) {
-      setError(extractApiError(err, 'Failed to recalculate SLA risk.'));
+      setError({ message: extractApiError(err, '') });
     } finally {
       setRecalculating(false);
     }
@@ -97,24 +101,24 @@ export default function StaffDashboard() {
   const departmentBreakdown = useMemo(() => {
     const counts = new Map();
     grievances.forEach((g) => {
-      const name = g.department?.name || 'Unassigned / Pending';
+      const name = g.department?.name || t.staffDashboard.unassignedPending;
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#713B3B]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances]);
+  }, [grievances, t.staffDashboard.unassignedPending]);
 
   const categoryBreakdown = useMemo(() => {
     const counts = new Map();
     grievances.forEach((g) => {
-      const cat = g.category || 'Uncategorized';
+      const cat = g.category || t.common.uncategorized;
       counts.set(cat, (counts.get(cat) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#B56E55]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances]);
+  }, [grievances, t.common.uncategorized]);
 
   const prioritySegments = useMemo(() => {
     let high = 0;
@@ -127,11 +131,11 @@ export default function StaffDashboard() {
       else medium += 1;
     });
     return [
-      { label: 'High', count: high, color: '#713B3B' },
-      { label: 'Medium', count: medium, color: '#A68B59' },
-      { label: 'Low', count: low, color: '#3B5E4C' },
+      { label: t.common.priorities.High, count: high, color: '#713B3B' },
+      { label: t.common.priorities.Medium, count: medium, color: '#A68B59' },
+      { label: t.common.priorities.Low, count: low, color: '#3B5E4C' },
     ];
-  }, [grievances]);
+  }, [grievances, t.common.priorities]);
 
   const duplicateClusters = useMemo(() => {
     return grievances.filter(
@@ -140,6 +144,8 @@ export default function StaffDashboard() {
   }, [grievances]);
 
   const recentActivity = grievances.slice(0, 6);
+  const roleLabel = t.common.roles[user?.role] || user?.role;
+  const thresholdPct = Math.round((atRiskData.threshold || 0.7) * 100);
 
   return (
     <motion.div {...pageTransition} className="space-y-10">
@@ -147,13 +153,16 @@ export default function StaffDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            {isAdmin ? 'Admin Oversight' : 'Officer Operations'}
+            {isAdmin ? t.staffDashboard.adminEyebrow : t.staffDashboard.officerEyebrow}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            Civic Grievance Command Center
+            {t.staffDashboard.heading}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            Signed in as {user?.name} ({user?.role}). All analytics below reflect live MongoDB records.
+            {formatMessage(t.staffDashboard.signedInDesc, {
+              name: user?.name || '',
+              role: roleLabel || '',
+            })}
           </p>
         </div>
 
@@ -166,22 +175,24 @@ export default function StaffDashboard() {
               onClick={handleRecalculateSla}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${recalculating ? 'animate-spin' : ''}`} />
-              <span>{recalculating ? 'Recalculating...' : 'Recalculate SLA Risk'}</span>
+              <span>
+                {recalculating ? t.staffDashboard.recalculating : t.staffDashboard.recalcBtn}
+              </span>
             </Button>
           )}
           <Link to="/staff/grievances">
             <Button variant="primary" size="sm">
-              <span>Manage Queue</span>
+              <span>{t.staffDashboard.manageQueue}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
         </div>
       </div>
 
-      {recalcResult && (
+      {recalcStats && (
         <div className="border border-[#B6D0BF] bg-[#E2ECE5]/55 px-4 py-3 text-sm text-[#2B533F] flex items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{recalcResult}</span>
+          <span>{formatMessage(t.staffDashboard.recalcResult, recalcStats)}</span>
         </div>
       )}
 
@@ -191,19 +202,19 @@ export default function StaffDashboard() {
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error.message || t.staffDashboard.loadError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Aggregating grievance analytics and SLA alerts..." rows={5} />
+        <LoadingState label={t.staffDashboard.loadingLabel} rows={5} />
       ) : (
         <>
           {/* 5-Metric Typographic Ledger */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#D6CFC2] bg-[#FAF8F4] divide-y lg:divide-y-0 lg:divide-x divide-[#D6CFC2]">
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Total Grievances
+                {t.staffDashboard.totalGrievances}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#242725] tabular-nums mt-2">
                 {metrics.total}
@@ -211,7 +222,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Pending
+                {t.staffDashboard.pending}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#A68B59] tabular-nums mt-2">
                 {metrics.pending}
@@ -219,7 +230,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                In Progress
+                {t.staffDashboard.inProgress}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#B56E55] tabular-nums mt-2">
                 {metrics.inProgress}
@@ -227,7 +238,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                Resolved
+                {t.staffDashboard.resolved}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#2E5945] tabular-nums mt-2">
                 {metrics.resolved}
@@ -235,13 +246,16 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5 col-span-2 sm:col-span-1">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#713B3B] font-semibold">
-                Overdue / SLA Breach
+                {t.staffDashboard.overdueSla}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#713B3B] tabular-nums mt-2">
                 {metrics.overdue}
               </p>
               <p className="text-[11px] text-[#585751] mt-0.5">
-                {atRiskData.count} above {Math.round((atRiskData.threshold || 0.7) * 100)}% risk
+                {formatMessage(t.staffDashboard.aboveRisk, {
+                  count: atRiskData.count,
+                  pct: thresholdPct,
+                })}
               </p>
             </div>
           </div>
@@ -250,20 +264,20 @@ export default function StaffDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-6">
               <HorizontalBarList
-                title="Complaints by Department"
-                subtitle="Distribution across municipal units"
+                title={t.staffDashboard.byDepartmentTitle}
+                subtitle={t.staffDashboard.byDepartmentSub}
                 items={departmentBreakdown}
               />
             </div>
             <div className="lg:col-span-6 space-y-6">
               <HorizontalBarList
-                title="Complaints by Category"
-                subtitle="Classified civic issue categories"
+                title={t.staffDashboard.byCategoryTitle}
+                subtitle={t.staffDashboard.byCategorySub}
                 items={categoryBreakdown}
               />
               <SegmentedDistribution
-                title="Priority Distribution"
-                subtitle="Urgency breakdown across active & archived records"
+                title={t.staffDashboard.priorityDistTitle}
+                subtitle={t.staffDashboard.priorityDistSub}
                 segments={prioritySegments}
                 total={metrics.total}
               />
@@ -278,27 +292,27 @@ export default function StaffDashboard() {
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-[#713B3B]" />
                   <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                    Grievances Approaching SLA Deadline
+                    {t.staffDashboard.approachingSlaTitle}
                   </h2>
                 </div>
                 <span className="text-xs font-mono text-[#585751]">
-                  Threshold ≥ {Math.round((atRiskData.threshold || 0.7) * 100)}%
+                  {formatMessage(t.staffDashboard.thresholdLabel, { pct: thresholdPct })}
                 </span>
               </div>
 
               {atRiskData.grievances.length === 0 ? (
                 <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 text-sm text-[#585751]">
-                  No open grievances currently exceed the {Math.round((atRiskData.threshold || 0.7) * 100)}% SLA risk threshold.
+                  {formatMessage(t.staffDashboard.noAtRisk, { pct: thresholdPct })}
                 </div>
               ) : (
                 <div className="overflow-x-auto border border-[#D6CFC2] bg-[#FAF8F4]">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                        <th className="py-3 px-4 font-semibold">Reference</th>
-                        <th className="py-3 px-4 font-semibold">Issue &amp; Department</th>
-                        <th className="py-3 px-4 font-semibold">SLA Risk</th>
-                        <th className="py-3 px-4 font-semibold text-right">Action</th>
+                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colRef}</th>
+                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colIssueDept}</th>
+                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colSlaRisk}</th>
+                        <th className="py-3 px-4 font-semibold text-right">{t.staffDashboard.colAction}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E8E3D9]">
@@ -310,7 +324,8 @@ export default function StaffDashboard() {
                           <td className="py-3.5 px-4">
                             <p className="font-medium text-[#242725]">{g.title}</p>
                             <p className="text-xs text-[#585751]">
-                              {g.department?.name || 'Unassigned'} · SLA {g.department?.slaHours || 72}h
+                              {g.department?.name || t.staffDashboard.unassignedPending} ·{' '}
+                              {t.staffDashboard.slaHoursPrefix} {g.department?.slaHours || 72}h
                             </p>
                           </td>
                           <td className="py-3.5 px-4">
@@ -321,7 +336,7 @@ export default function StaffDashboard() {
                               to={`/staff/grievances/${g._id}`}
                               className="text-xs font-semibold text-[#713B3B] hover:underline"
                             >
-                              Open
+                              {t.staffDashboard.openLink}
                             </Link>
                           </td>
                         </tr>
@@ -337,14 +352,14 @@ export default function StaffDashboard() {
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#713B3B]" />
                 <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                  Linked Duplicate Clusters ({duplicateClusters.length})
+                  {t.staffDashboard.duplicateClustersTitle} ({duplicateClusters.length})
                 </h2>
               </div>
 
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] divide-y divide-[#E8E3D9]">
                 {duplicateClusters.length === 0 ? (
                   <p className="p-5 text-sm text-[#585751]">
-                    No cross-citizen duplicate links detected in the current dataset.
+                    {t.staffDashboard.noDuplicates}
                   </p>
                 ) : (
                   duplicateClusters.slice(0, 5).map((g) => (
@@ -358,13 +373,16 @@ export default function StaffDashboard() {
                           {g.grievanceId}
                         </span>
                         <span className="text-[11px] font-mono px-2 py-0.5 bg-[#E8E3D9] text-[#242725]">
-                          {g.duplicateOf.length} linked{' '}
-                          {g.duplicateOf.length === 1 ? 'report' : 'reports'}
+                          {g.duplicateOf.length}{' '}
+                          {g.duplicateOf.length === 1
+                            ? t.staffDashboard.linkedReportsSingular
+                            : t.staffDashboard.linkedReportsPlural}
                         </span>
                       </div>
                       <p className="text-sm font-medium text-[#242725]">{g.title}</p>
                       <p className="text-xs text-[#585751]">
-                        {g.location?.address || g.category} · Reported by {g.citizen?.name || 'Citizen'}
+                        {g.location?.address || g.category} · {t.staffDashboard.reportedBy}{' '}
+                        {g.citizen?.name || t.staffGrievances.citizenFallback}
                       </p>
                     </Link>
                   ))
@@ -377,13 +395,13 @@ export default function StaffDashboard() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                Recent Grievance Activity
+                {t.staffDashboard.recentActivityTitle}
               </h2>
               <Link
                 to="/staff/grievances"
                 className="text-xs font-semibold text-[#713B3B] hover:underline inline-flex items-center gap-1"
               >
-                <span>Open full queue</span>
+                <span>{t.staffDashboard.openFullQueue}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -392,12 +410,12 @@ export default function StaffDashboard() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                    <th className="py-3 px-4 font-semibold">Reference</th>
-                    <th className="py-3 px-4 font-semibold">Title &amp; Citizen</th>
-                    <th className="py-3 px-4 font-semibold">Department</th>
-                    <th className="py-3 px-4 font-semibold">Priority</th>
-                    <th className="py-3 px-4 font-semibold">Status</th>
-                    <th className="py-3 px-4 font-semibold text-right">Date</th>
+                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colRef}</th>
+                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colTitleCitizen}</th>
+                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colDepartment}</th>
+                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colPriority}</th>
+                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colStatus}</th>
+                    <th className="py-3 px-4 font-semibold text-right">{t.staffDashboard.colDate}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E8E3D9]">
@@ -416,11 +434,11 @@ export default function StaffDashboard() {
                           {g.title}
                         </Link>
                         <span className="text-xs text-[#585751]">
-                          {g.citizen?.name || 'Citizen'}
+                          {g.citizen?.name || t.staffGrievances.citizenFallback}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[#585751]">
-                        {g.department?.name || 'Pending'}
+                        {g.department?.name || t.common.pendingRouting}
                       </td>
                       <td className="py-3.5 px-4">
                         <PriorityBadge priority={g.priority} />
@@ -429,7 +447,7 @@ export default function StaffDashboard() {
                         <StatusBadge status={g.status} />
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono text-xs text-[#585751] whitespace-nowrap">
-                        {formatDate(g.createdAt)}
+                        {formatDate(g.createdAt, language)}
                       </td>
                     </tr>
                   ))}

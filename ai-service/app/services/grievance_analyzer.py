@@ -86,15 +86,15 @@ _FALLBACK_RULES = [
     (r"illegal dump", "Illegal Dumping", "MEDIUM", 0.75),
     (r"overflow.*(bin|garbage)|garbage bin.*overflow", "Overflowing Garbage Bin", "MEDIUM", 0.7),
 
-    
     # Electricity / Power Supply
-    (r"power outage|power cut|power cutoff|electricity.*(cut|outage|fail|interrupt)|no electricity|no power|blackout|बिजली", "Power Outage / Cutoff", "HIGH", 0.85),
+    (r"power outage|power cut|power cutoff|electricity.*(cut|cutoff|outage|fail|interrupt)|no electricity|no power|blackout|बिजली", "Power Outage / Cutoff", "HIGH", 0.85),
     (r"voltage fluctuat|voltage.*(high|low)|fluctuat.*voltage", "Voltage Fluctuation", "HIGH", 0.8),
-   (r"fallen power line|damaged power line|broken power line", "Damaged Power Line", "HIGH", 0.85),
-(r"transformer|feeder fault|electrical sparking|live wire|exposed wire", "Transformer / Feeder Fault", "HIGH", 0.85),
+    (r"fallen power line|damaged power line|broken power line", "Damaged Power Line", "HIGH", 0.85),
+    (r"transformer|feeder fault|electrical sparking|live wire|exposed wire", "Transformer / Feeder Fault", "HIGH", 0.85),
+
     # Street Lighting — only explicit public lighting complaints
-    (r"streetlight.*not work|street light.*not work|street lamp.*not work|lamp post.*not work", "Streetlight Not Working", "MEDIUM", 0.75),
-    (r"streetlight.*damag|street light.*damag|street lamp.*damag", "Damaged Streetlight", "MEDIUM", 0.7),
+    (r"(street\s?light|street\s?lamp|lamp\s?post)s?.*(not work|off|out|flicker|dead)", "Streetlight Not Working", "MEDIUM", 0.75),
+    (r"(street\s?light|street\s?lamp|lamp\s?post)s?.*(damag|broken)|(broken|damaged) (street\s?light|street\s?lamp|lamp\s?post)", "Damaged Streetlight", "MEDIUM", 0.7),
 
     (r"park.*maintenance|maintenance.*park", "Park Maintenance", "LOW", 0.65),
     (r"fallen tree|tree.*fell|tree.*fallen", "Fallen Tree", "HIGH", 0.7),

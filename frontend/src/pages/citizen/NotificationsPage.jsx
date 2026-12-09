@@ -10,24 +10,39 @@ import { useAuth } from '../../hooks/useAuth';
 import { getMyGrievances } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { deriveNotificationsFromGrievances, formatDateTime } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function NotificationsPage() {
   const { user } = useAuth();
+  const { language, t } = useTranslation();
   const storageKey = `jansahay_read_notices_${user?._id || 'anon'}`;
 
   const [grievances, setGrievances] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all'); // 'all' | 'unread' | 'sla'
-  const [readIds, setReadIds] = useState(() => {
+  const [readState, setReadState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return {
+        key: storageKey,
+        ids: saved ? new Set(JSON.parse(saved)) : new Set(),
+      };
+    } catch {
+      return { key: storageKey, ids: new Set() };
+    }
+  });
+
+  const readIds = useMemo(() => {
+    if (readState.key === storageKey) return readState.ids;
     try {
       const saved = localStorage.getItem(storageKey);
       return saved ? new Set(JSON.parse(saved)) : new Set();
     } catch {
       return new Set();
     }
-  });
+  }, [readState, storageKey]);
 
   useEffect(() => {
     let active = true;
@@ -35,11 +50,11 @@ export default function NotificationsPage() {
       .then((data) => {
         if (active) {
           setGrievances(Array.isArray(data) ? data : []);
-          setError('');
+          setError(null);
         }
       })
       .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load notifications.'));
+        if (active) setError({ message: extractApiError(err, '') });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,12 +65,12 @@ export default function NotificationsPage() {
   }, []);
 
   const events = useMemo(
-    () => deriveNotificationsFromGrievances(grievances),
-    [grievances]
+    () => deriveNotificationsFromGrievances(grievances, language),
+    [grievances, language]
   );
 
   const persistRead = (nextSet) => {
-    setReadIds(nextSet);
+    setReadState({ key: storageKey, ids: nextSet });
     try {
       localStorage.setItem(storageKey, JSON.stringify([...nextSet]));
     } catch {
@@ -90,20 +105,22 @@ export default function NotificationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            Event Feed
+            {t.notifications.eyebrow}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            Notifications
+            {t.notifications.heading}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            Status updates, departmental actions, and SLA alerts derived directly from your grievance records.
+            {t.notifications.subtitle}
           </p>
         </div>
 
         {unreadCount > 0 && (
           <Button variant="outline" size="sm" onClick={markAllRead}>
             <CheckCheck className="w-4 h-4" />
-            <span>Mark all read ({unreadCount})</span>
+            <span>
+              {t.notifications.markAllRead} ({unreadCount})
+            </span>
           </Button>
         )}
       </div>
@@ -111,9 +128,9 @@ export default function NotificationsPage() {
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { key: 'all', label: `All Events (${events.length})` },
-          { key: 'unread', label: `Unread (${unreadCount})` },
-          { key: 'sla', label: 'SLA Alerts' },
+          { key: 'all', label: `${t.notifications.tabAll} (${events.length})` },
+          { key: 'unread', label: `${t.notifications.tabUnread} (${unreadCount})` },
+          { key: 'sla', label: t.notifications.tabSla },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -136,20 +153,20 @@ export default function NotificationsPage() {
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error.message || t.notifications.loadError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Compiling grievance event feed..." />
+        <LoadingState label={t.notifications.loadingLabel} />
       ) : visibleEvents.length === 0 ? (
         <EmptyState
-          title="No notifications in this view"
-          description="Submit a grievance or switch filters to review earlier status updates."
+          title={t.notifications.emptyTitle}
+          description={t.notifications.emptyDesc}
           action={
             <Link to="/citizen/lodge">
               <Button variant="primary" size="md">
-                Lodge a Grievance
+                {t.notifications.lodgeBtn}
               </Button>
             </Link>
           }
@@ -180,12 +197,12 @@ export default function NotificationsPage() {
                     <StatusBadge status={ev.status} />
                     {isUnread && (
                       <span className="text-[10px] uppercase tracking-[0.1em] font-semibold text-[#713B3B]">
-                        New
+                        {t.notifications.newBadge}
                       </span>
                     )}
                   </div>
                   <span className="text-xs font-mono text-[#77766F]">
-                    {formatDateTime(ev.timestamp)}
+                    {formatDateTime(ev.timestamp, language)}
                   </span>
                 </div>
 

@@ -6,6 +6,7 @@ import {
   FilePlus2,
   ListChecks,
   Bell,
+  UserCircle2,
   Building2,
   ClipboardList,
   LogOut,
@@ -14,28 +15,33 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import BrandMark from '../components/common/BrandMark';
+import LanguageSelector from '../components/common/LanguageSelector';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../utils/i18n';
 import { EDITORIAL_EASE } from '../utils/motion';
 
 export default function WorkspaceLayout() {
   const { user, isStaff, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const citizenLinks = [
-    { to: '/citizen', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/citizen/lodge', label: 'Lodge Grievance', icon: FilePlus2 },
-    { to: '/citizen/grievances', label: 'My Grievances', icon: ListChecks },
-    { to: '/citizen/notifications', label: 'Notifications', icon: Bell },
+    { to: '/citizen', label: t.nav.overview, icon: LayoutDashboard, end: true },
+    { to: '/citizen/lodge', label: t.nav.lodgeGrievance, icon: FilePlus2 },
+    { to: '/citizen/grievances', label: t.nav.myGrievances, icon: ListChecks },
+    { to: '/citizen/notifications', label: t.nav.notifications, icon: Bell },
+    { to: '/citizen/profile', label: t.nav.profile, icon: UserCircle2 },
   ];
 
   const staffLinks = [
-    { to: '/staff', label: 'Command Center', icon: LayoutDashboard, end: true },
-    { to: '/staff/grievances', label: 'All Grievances', icon: ClipboardList },
-    { to: '/staff/departments', label: 'Departments & SLA', icon: Building2 },
+    { to: '/staff', label: t.nav.commandCenter, icon: LayoutDashboard, end: true },
+    { to: '/staff/grievances', label: t.nav.allGrievances, icon: ClipboardList },
+    { to: '/staff/departments', label: t.nav.departmentsSla, icon: Building2 },
   ];
 
   const navLinks = isStaff ? staffLinks : citizenLinks;
+  const roleDisplay = t.common.roles[user?.role] || user?.role;
 
   const handleLogout = () => {
     logout();
@@ -83,7 +89,7 @@ export default function WorkspaceLayout() {
     <div className="min-h-screen bg-[#F6F3EC] text-[#242725] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 bg-[#242725] text-[#F6F3EC] flex-col justify-between border-r border-[#3A3E3B] sticky top-0 h-screen">
-        <div>
+        <div className="overflow-y-auto">
           <div className="px-5 h-16 flex items-center border-b border-white/15">
             <Link to="/" aria-label="JanSahayAI Home">
               <BrandMark inverted compact />
@@ -92,53 +98,61 @@ export default function WorkspaceLayout() {
 
           <div className="px-5 py-5 border-b border-white/10">
             <p className="text-[10px] uppercase tracking-[0.14em] text-[#A68B59] font-semibold">
-              Signed In As
+              {t.nav.signedInAs}
             </p>
             <p className="text-sm font-medium text-[#FFFFFF] mt-1 truncate">
               {user?.name}
             </p>
             <p className="text-xs text-[#B9B4AA] truncate">{user?.email}</p>
             <span className="inline-block mt-2.5 px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] bg-white/10 text-[#E8E3D9] border border-white/15">
-              Role: {user?.role}
+              {t.nav.roleLabel}: {roleDisplay}
             </span>
           </div>
 
           <div className="py-5">{renderLinks()}</div>
         </div>
 
-        <div className="p-5 border-t border-white/10 space-y-2">
+        <div className="p-5 border-t border-white/10 space-y-3">
+          <LanguageSelector
+            id="workspace-lang-select"
+            variant="dark"
+            label={t.common.selectLanguage}
+            className="w-full justify-between"
+          />
           <Link
             to="/"
-            className="flex items-center gap-2 text-xs text-[#B9B4AA] hover:text-[#F6F3EC] py-1.5 transition-colors"
+            className="flex items-center gap-2 text-xs text-[#B9B4AA] hover:text-[#F6F3EC] py-1 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Public Portal</span>
+            <span>{t.nav.publicPortal}</span>
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 text-xs font-medium text-[#E3A98F] hover:text-[#FFFFFF] py-1.5 cursor-pointer transition-colors"
+            className="w-full flex items-center gap-2 text-xs font-medium text-[#E3A98F] hover:text-[#FFFFFF] py-1 cursor-pointer transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <span>{t.nav.signOut}</span>
           </button>
         </div>
       </aside>
 
       {/* Mobile Top Bar */}
       <header className="lg:hidden sticky top-0 z-40 bg-[#242725] text-[#F6F3EC] border-b border-white/15">
-        <div className="px-4 h-14 flex items-center justify-between">
+        <div className="px-4 h-14 flex items-center justify-between gap-2">
           <Link to="/" aria-label="JanSahayAI Home">
             <BrandMark inverted compact />
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#A68B59]">
-              {user?.role}
-            </span>
+          <div className="flex items-center gap-2">
+            <LanguageSelector
+              id="workspace-mobile-lang-select"
+              variant="dark"
+              label={t.common.selectLanguage}
+            />
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? 'Close workspace menu' : 'Open workspace menu'}
+              aria-label={mobileOpen ? t.nav.closeWorkspaceMenu : t.nav.openWorkspaceMenu}
               className="p-1.5 border border-white/20 text-[#F6F3EC]"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -155,6 +169,12 @@ export default function WorkspaceLayout() {
               transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
               className="overflow-hidden border-t border-white/15 bg-[#2B2F2C]"
             >
+              <div className="px-4 py-3 border-b border-white/10 text-xs">
+                <p className="font-medium text-[#FFFFFF]">{user?.name}</p>
+                <p className="text-[#B9B4AA]">
+                  {t.nav.roleLabel}: {roleDisplay}
+                </p>
+              </div>
               <div className="py-3">{renderLinks(() => setMobileOpen(false))}</div>
               <div className="px-4 py-3 border-t border-white/10 flex items-center justify-between text-xs">
                 <Link
@@ -162,14 +182,14 @@ export default function WorkspaceLayout() {
                   onClick={() => setMobileOpen(false)}
                   className="text-[#B9B4AA] hover:text-[#F6F3EC]"
                 >
-                  Public Portal
+                  {t.nav.publicPortal}
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="text-[#E3A98F] font-medium"
                 >
-                  Sign Out
+                  {t.nav.signOut}
                 </button>
               </div>
             </motion.div>

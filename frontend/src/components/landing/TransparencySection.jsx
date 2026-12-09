@@ -3,8 +3,10 @@ import { Reveal } from '../common/Reveal';
 import Timeline from '../common/Timeline';
 import { GRIEVANCE_LIFECYCLE } from '../../utils/grievanceHelpers';
 import { getDepartments } from '../../services/departmentService';
+import { useTranslation } from '../../utils/i18n';
 
 export default function TransparencySection() {
+  const { t } = useTranslation();
   const [previewStatus, setPreviewStatus] = useState('IN_PROGRESS');
   const [departments, setDepartments] = useState([]);
   const [deptLoading, setDeptLoading] = useState(true);
@@ -38,18 +40,18 @@ export default function TransparencySection() {
           <div className="lg:col-span-5 space-y-4">
             <Reveal>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-                Transparency &amp; Accountability
+                {t.transparency.eyebrow}
               </p>
               <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-[#242725] mt-2 leading-tight">
-                Every status transition leaves a timestamped audit trail.
+                {t.transparency.heading}
               </h2>
               <p className="text-sm sm:text-base text-[#585751] leading-relaxed mt-3">
-                From the moment a citizen files a report to final closure, each transition appends to an immutable status history alongside departmental SLA accountability.
+                {t.transparency.intro}
               </p>
 
               <div className="pt-4 space-y-2">
                 <p className="text-[11px] uppercase tracking-[0.12em] font-semibold text-[#585751]">
-                  Simulate Lifecycle Stage
+                  {t.transparency.simulateStage}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {GRIEVANCE_LIFECYCLE.map((stage) => (
@@ -63,7 +65,7 @@ export default function TransparencySection() {
                           : 'bg-[#FAF8F4] text-[#242725] border-[#C9C1B2] hover:border-[#242725]'
                       }`}
                     >
-                      {stage.key}
+                      {t.common.statuses[stage.key] || stage.key}
                     </button>
                   ))}
                 </div>
@@ -82,36 +84,36 @@ export default function TransparencySection() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-                  Department SLA Registry
+                  {t.transparency.registryEyebrow}
                 </p>
                 <h3 className="font-heading text-2xl font-semibold text-[#242725] mt-1">
-                  Connected municipal units &amp; resolution windows
+                  {t.transparency.registryHeading}
                 </h3>
               </div>
               <p className="text-xs font-mono text-[#585751]">
-                Source: GET /api/departments
+                {t.transparency.registrySource}
               </p>
             </div>
 
             {deptLoading ? (
-              <p className="text-sm text-[#585751] py-4">Loading department directory...</p>
+              <p className="text-sm text-[#585751] py-4">{t.transparency.loadingDepts}</p>
             ) : deptUnavailable ? (
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] px-5 py-4 text-sm text-[#585751]">
-                Live department SLA targets appear here automatically when the backend server is reachable.
+                {t.transparency.deptsUnavailable}
               </div>
             ) : departments.length === 0 ? (
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] px-5 py-4 text-sm text-[#585751]">
-                No departments registered in the database yet.
+                {t.transparency.noDepts}
               </div>
             ) : (
               <div className="overflow-x-auto border border-[#D6CFC2] bg-[#FAF8F4]">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                      <th className="py-3 px-4 font-semibold">Department</th>
-                      <th className="py-3 px-4 font-semibold">Primary Category</th>
-                      <th className="py-3 px-4 font-semibold">Target SLA</th>
-                      <th className="py-3 px-4 font-semibold">Contact Desk</th>
+                      <th className="py-3 px-4 font-semibold">{t.transparency.colDepartment}</th>
+                      <th className="py-3 px-4 font-semibold">{t.transparency.colCategory}</th>
+                      <th className="py-3 px-4 font-semibold">{t.transparency.colTargetSla}</th>
+                      <th className="py-3 px-4 font-semibold">{t.transparency.colContactDesk}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E8E3D9]">
@@ -122,7 +124,7 @@ export default function TransparencySection() {
                         </td>
                         <td className="py-3.5 px-4 text-[#585751]">{dept.category}</td>
                         <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#713B3B] tabular-nums">
-                          {dept.slaHours || 72} hours
+                          {dept.slaHours || 72} {t.common.hours}
                         </td>
                         <td className="py-3.5 px-4 text-xs font-mono text-[#585751]">
                           {dept.contactEmail || '—'}

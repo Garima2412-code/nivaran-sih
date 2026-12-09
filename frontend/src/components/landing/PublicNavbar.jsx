@@ -1,28 +1,29 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Globe, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
 import BrandMark from '../common/BrandMark';
 import Button from '../common/Button';
+import LanguageSelector from '../common/LanguageSelector';
 import { useAuth } from '../../hooks/useAuth';
-import { LANGUAGES, PUBLIC_COPY } from '../../utils/i18n';
+import { useTranslation } from '../../utils/i18n';
 import { EDITORIAL_EASE } from '../../utils/motion';
 
-export default function PublicNavbar({ lang = 'en', onChangeLang }) {
+export default function PublicNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const t = PUBLIC_COPY[lang] || PUBLIC_COPY.en;
   const workspacePath = user?.role === 'citizen' ? '/citizen' : '/staff';
 
   const navItems = [
-    { label: t.navHome, href: '/#top' },
-    { label: t.navHowItWorks, href: '/#how-it-works' },
-    { label: t.navFeatures, href: '/#features' },
-    { label: t.navAbout, href: '/#about' },
-    { label: t.navContact, href: '/#contact' },
+    { label: t.nav.home, href: '/#top' },
+    { label: t.nav.howItWorks, href: '/#how-it-works' },
+    { label: t.nav.features, href: '/#features' },
+    { label: t.nav.about, href: '/#about' },
+    { label: t.nav.contact, href: '/#contact' },
   ];
 
   const handleNavClick = (e, href) => {
@@ -47,7 +48,7 @@ export default function PublicNavbar({ lang = 'en', onChangeLang }) {
     <header className="sticky top-0 z-50 w-full bg-[#F6F3EC]/95 backdrop-blur-sm border-b border-[#D6CFC2]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
         <Link to="/" className="shrink-0 focus-visible:outline-2" aria-label="JanSahayAI Home">
-          <BrandMark subtitle="Civic Grievance Platform" />
+          <BrandMark subtitle={t.nav.platformSubtitle} />
         </Link>
 
         {/* Desktop Links */}
@@ -70,49 +71,30 @@ export default function PublicNavbar({ lang = 'en', onChangeLang }) {
 
         {/* Desktop Utilities & Auth */}
         <div className="hidden lg:flex items-center gap-3">
-          {onChangeLang && (
-            <div className="flex items-center gap-1.5 border border-[#D6CFC2] bg-[#FAF8F4] px-2.5 py-1.5 rounded-[2px]">
-              <Globe className="w-3.5 h-3.5 text-[#585751]" aria-hidden="true" />
-              <label htmlFor="public-lang-select" className="sr-only">
-                Select Language
-              </label>
-              <select
-                id="public-lang-select"
-                value={lang}
-                onChange={(e) => onChangeLang(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[#242725] focus:outline-none cursor-pointer"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <LanguageSelector id="public-lang-select" label={t.common.selectLanguage} />
 
           {isAuthenticated ? (
             <>
               <Link to={workspacePath}>
                 <Button variant="primary" size="sm">
-                  <span>Open Workspace</span>
+                  <span>{t.nav.openWorkspace}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Button>
               </Link>
               <Button variant="outline" size="sm" onClick={logout}>
-                Sign Out
+                {t.nav.signOut}
               </Button>
             </>
           ) : (
             <>
               <Link to="/login">
                 <Button variant="ghost" size="sm">
-                  {t.navLogin}
+                  {t.nav.login}
                 </Button>
               </Link>
               <Link to="/signup">
                 <Button variant="primary" size="sm">
-                  {t.navGetStarted}
+                  {t.nav.getStarted}
                 </Button>
               </Link>
             </>
@@ -124,7 +106,7 @@ export default function PublicNavbar({ lang = 'en', onChangeLang }) {
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
           className="lg:hidden p-2 border border-[#D6CFC2] bg-[#FAF8F4] text-[#242725] hover:border-[#242725] transition-colors"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -155,32 +137,22 @@ export default function PublicNavbar({ lang = 'en', onChangeLang }) {
                 ))}
               </div>
 
-              {onChangeLang && (
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs uppercase tracking-[0.08em] text-[#585751] font-medium">
-                    Language
-                  </span>
-                  <select
-                    value={lang}
-                    onChange={(e) => onChangeLang(e.target.value)}
-                    aria-label="Language selector"
-                    className="border border-[#C9C1B2] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#242725]"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-xs uppercase tracking-[0.08em] text-[#585751] font-medium">
+                  {t.common.language}
+                </span>
+                <LanguageSelector
+                  id="public-mobile-lang-select"
+                  label={t.common.selectLanguage}
+                />
+              </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 {isAuthenticated ? (
                   <>
                     <Link to={workspacePath} onClick={() => setMobileOpen(false)}>
                       <Button variant="primary" size="md" className="w-full">
-                        Workspace
+                        {t.nav.workspace}
                       </Button>
                     </Link>
                     <Button
@@ -192,19 +164,19 @@ export default function PublicNavbar({ lang = 'en', onChangeLang }) {
                         setMobileOpen(false);
                       }}
                     >
-                      Sign Out
+                      {t.nav.signOut}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Link to="/login" onClick={() => setMobileOpen(false)}>
                       <Button variant="outline" size="md" className="w-full">
-                        {t.navLogin}
+                        {t.nav.login}
                       </Button>
                     </Link>
                     <Link to="/signup" onClick={() => setMobileOpen(false)}>
                       <Button variant="primary" size="md" className="w-full">
-                        {t.navGetStarted}
+                        {t.nav.getStarted}
                       </Button>
                     </Link>
                   </>

@@ -1,8 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { EDITORIAL_EASE } from '../../utils/motion';
+import { useTranslation } from '../../utils/i18n';
 
-export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'No records available.' }) {
+export function HorizontalBarList({ title, subtitle, items = [], emptyLabel }) {
+  const { t } = useTranslation();
+  const resolvedEmpty = emptyLabel || t.staffDashboard.noRecords;
   const max = Math.max(1, ...items.map((item) => item.count));
 
   return (
@@ -13,7 +16,7 @@ export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'N
       </div>
 
       {items.length === 0 ? (
-        <p className="text-sm text-[#585751] py-4">{emptyLabel}</p>
+        <p className="text-sm text-[#585751] py-4">{resolvedEmpty}</p>
       ) : (
         <div className="space-y-3.5">
           {items.map((item, idx) => {
@@ -48,6 +51,7 @@ export function HorizontalBarList({ title, subtitle, items = [], emptyLabel = 'N
 }
 
 export function SegmentedDistribution({ title, subtitle, segments = [], total = 0 }) {
+  const { t } = useTranslation();
   return (
     <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 sm:p-6 space-y-5">
       <div className="border-b border-[#E8E3D9] pb-3">
@@ -56,7 +60,7 @@ export function SegmentedDistribution({ title, subtitle, segments = [], total = 
       </div>
 
       {total === 0 ? (
-        <p className="text-sm text-[#585751] py-2">No grievances recorded yet.</p>
+        <p className="text-sm text-[#585751] py-2">{t.staffDashboard.noGrievancesRecorded}</p>
       ) : (
         <>
           <div className="w-full h-3.5 bg-[#E8E3D9] flex overflow-hidden">

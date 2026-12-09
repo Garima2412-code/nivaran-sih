@@ -21,4 +21,28 @@ const createOfficerValidator = [
     .withMessage("Valid department ID is required"),
 ];
 
-module.exports = { createOfficerValidator };
+const updateProfileValidator = [
+  body("name")
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage("Name cannot be empty")
+    .isLength({ max: 100 })
+    .withMessage("Name must be under 100 characters"),
+  body("email")
+    .optional()
+    .trim()
+    .isEmail()
+    .withMessage("Valid email is required")
+    .normalizeEmail(),
+  body("newPassword")
+    .optional({ values: "falsy" })
+    .isLength({ min: 6 })
+    .withMessage("New password must be at least 6 characters"),
+  body("currentPassword")
+    .if(body("newPassword").notEmpty())
+    .notEmpty()
+    .withMessage("Current password is required to set a new password"),
+];
+
+module.exports = { createOfficerValidator, updateProfileValidator };

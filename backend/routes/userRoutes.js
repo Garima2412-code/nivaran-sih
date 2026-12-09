@@ -1,10 +1,20 @@
 const express = require("express");
-const { getOfficers } = require("../controllers/userController");
+const {
+  getOfficers,
+  createOfficer,
+  getProfile,
+  updateProfile,
+} = require("../controllers/userController");
 const { protect, authorizeRoles } = require("../middleware/authMiddleware");
-const { createOfficer } = require("../controllers/userController");
-const { createOfficerValidator } = require("../middleware/validators/userValidators");
+const {
+  createOfficerValidator,
+  updateProfileValidator,
+} = require("../middleware/validators/userValidators");
 const validateRequest = require("../middleware/validateRequest");
 const router = express.Router();
+
+router.get("/profile", protect, getProfile);
+router.patch("/profile", protect, updateProfileValidator, validateRequest, updateProfile);
 
 router.get(
   "/officers",

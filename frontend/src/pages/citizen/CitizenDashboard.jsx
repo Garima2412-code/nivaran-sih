@@ -10,13 +10,15 @@ import { useAuth } from '../../hooks/useAuth';
 import { getMyGrievances } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { deriveNotificationsFromGrievances, formatDate } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function CitizenDashboard() {
   const { user } = useAuth();
+  const { language, t } = useTranslation();
   const [grievances, setGrievances] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -24,11 +26,11 @@ export default function CitizenDashboard() {
       .then((data) => {
         if (active) {
           setGrievances(Array.isArray(data) ? data : []);
-          setError('');
+          setError(null);
         }
       })
       .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load your grievances.'));
+        if (active) setError({ message: extractApiError(err, '') });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -47,8 +49,8 @@ export default function CitizenDashboard() {
   }, [grievances]);
 
   const notifications = useMemo(
-    () => deriveNotificationsFromGrievances(grievances).slice(0, 5),
-    [grievances]
+    () => deriveNotificationsFromGrievances(grievances, language).slice(0, 5),
+    [grievances, language]
   );
 
   const recentGrievances = grievances.slice(0, 6);
@@ -59,20 +61,20 @@ export default function CitizenDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            Citizen Workspace
+            {t.citizenDashboard.eyebrow}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            Welcome back, {user?.name}
+            {t.citizenDashboard.welcomePrefix} {user?.name}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            Monitor submitted grievances, departmental routing updates, and resolution progress.
+            {t.citizenDashboard.subtitle}
           </p>
         </div>
 
         <Link to="/citizen/lodge" className="shrink-0">
           <Button variant="primary" size="md">
             <Plus className="w-4 h-4" />
-            <span>Lodge a Grievance</span>
+            <span>{t.citizenDashboard.lodgeButton}</span>
           </Button>
         </Link>
       </div>
@@ -83,19 +85,19 @@ export default function CitizenDashboard() {
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error.message || t.citizenDashboard.loadError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label="Retrieving your civic grievance ledger..." />
+        <LoadingState label={t.citizenDashboard.loadingLabel} />
       ) : (
         <>
-          {/* Typographic Summary Strip (No repetitive boxed cards) */}
+          {/* Typographic Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#D6CFC2] bg-[#FAF8F4] divide-y lg:divide-y-0 lg:divide-x divide-[#D6CFC2]">
             <div className="p-5 sm:p-6">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#585751] font-semibold">
-                Total Grievances
+                {t.citizenDashboard.totalGrievances}
               </p>
               <p className="font-heading text-3xl sm:text-4xl font-semibold text-[#242725] tabular-nums mt-2">
                 {stats.total}
@@ -103,7 +105,7 @@ export default function CitizenDashboard() {
             </div>
             <div className="p-5 sm:p-6">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#585751] font-semibold">
-                Pending Triage
+                {t.citizenDashboard.pendingTriage}
               </p>
               <p className="font-heading text-3xl sm:text-4xl font-semibold text-[#A68B59] tabular-nums mt-2">
                 {stats.pending}
@@ -111,7 +113,7 @@ export default function CitizenDashboard() {
             </div>
             <div className="p-5 sm:p-6">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#585751] font-semibold">
-                In Progress
+                {t.citizenDashboard.inProgress}
               </p>
               <p className="font-heading text-3xl sm:text-4xl font-semibold text-[#B56E55] tabular-nums mt-2">
                 {stats.inProgress}
@@ -119,7 +121,7 @@ export default function CitizenDashboard() {
             </div>
             <div className="p-5 sm:p-6">
               <p className="text-[11px] uppercase tracking-[0.12em] text-[#585751] font-semibold">
-                Resolved &amp; Closed
+                {t.citizenDashboard.resolvedClosed}
               </p>
               <p className="font-heading text-3xl sm:text-4xl font-semibold text-[#2E5945] tabular-nums mt-2">
                 {stats.resolved}
@@ -133,25 +135,25 @@ export default function CitizenDashboard() {
             <div className="lg:col-span-8 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                  Recent Grievance Activity
+                  {t.citizenDashboard.recentActivity}
                 </h2>
                 <Link
                   to="/citizen/grievances"
                   className="text-xs font-medium text-[#713B3B] hover:underline inline-flex items-center gap-1"
                 >
-                  <span>View all</span>
+                  <span>{t.citizenDashboard.viewAll}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               {recentGrievances.length === 0 ? (
                 <EmptyState
-                  title="No grievances submitted yet"
-                  description="Describe any civic issue in plain language and JanSahayAI will route it to the responsible department."
+                  title={t.citizenDashboard.emptyTitle}
+                  description={t.citizenDashboard.emptyDesc}
                   action={
                     <Link to="/citizen/lodge">
                       <Button variant="primary" size="md">
-                        Lodge Your First Grievance
+                        {t.citizenDashboard.lodgeFirst}
                       </Button>
                     </Link>
                   }
@@ -161,11 +163,11 @@ export default function CitizenDashboard() {
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                        <th className="py-3 px-4 font-semibold">Reference</th>
-                        <th className="py-3 px-4 font-semibold">Issue</th>
-                        <th className="py-3 px-4 font-semibold">Priority</th>
-                        <th className="py-3 px-4 font-semibold">Status</th>
-                        <th className="py-3 px-4 font-semibold text-right">Filed</th>
+                        <th className="py-3 px-4 font-semibold">{t.citizenDashboard.colRef}</th>
+                        <th className="py-3 px-4 font-semibold">{t.citizenDashboard.colIssue}</th>
+                        <th className="py-3 px-4 font-semibold">{t.citizenDashboard.colPriority}</th>
+                        <th className="py-3 px-4 font-semibold">{t.citizenDashboard.colStatus}</th>
+                        <th className="py-3 px-4 font-semibold text-right">{t.citizenDashboard.colFiled}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E8E3D9]">
@@ -184,7 +186,7 @@ export default function CitizenDashboard() {
                               {g.title}
                             </Link>
                             <span className="text-xs text-[#585751]">
-                              {g.department?.name || g.category || 'Pending routing'}
+                              {g.department?.name || g.category || t.common.pendingRouting}
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
@@ -194,7 +196,7 @@ export default function CitizenDashboard() {
                             <StatusBadge status={g.status} />
                           </td>
                           <td className="py-3.5 px-4 text-right font-mono text-xs text-[#585751] whitespace-nowrap">
-                            {formatDate(g.createdAt)}
+                            {formatDate(g.createdAt, language)}
                           </td>
                         </tr>
                       ))}
@@ -209,20 +211,20 @@ export default function CitizenDashboard() {
               <div className="flex items-center justify-between">
                 <h2 className="font-heading text-lg font-semibold text-[#242725] flex items-center gap-2">
                   <Bell className="w-4 h-4 text-[#713B3B]" />
-                  <span>Important Updates</span>
+                  <span>{t.citizenDashboard.importantUpdates}</span>
                 </h2>
                 <Link
                   to="/citizen/notifications"
                   className="text-xs font-medium text-[#713B3B] hover:underline"
                 >
-                  All updates
+                  {t.citizenDashboard.allUpdates}
                 </Link>
               </div>
 
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] divide-y divide-[#E8E3D9]">
                 {notifications.length === 0 ? (
                   <p className="p-5 text-sm text-[#585751]">
-                    Status updates and departmental notices for your complaints will appear here.
+                    {t.citizenDashboard.noUpdates}
                   </p>
                 ) : (
                   notifications.map((item) => (
@@ -236,7 +238,7 @@ export default function CitizenDashboard() {
                           {item.grievanceId}
                         </span>
                         <span className="text-[11px] font-mono text-[#77766F]">
-                          {formatDate(item.timestamp)}
+                          {formatDate(item.timestamp, language)}
                         </span>
                       </div>
                       <p className="text-xs font-semibold text-[#242725]">{item.title}</p>

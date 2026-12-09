@@ -1,5 +1,4 @@
 import React from 'react';
-import { useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import HeroSection from '../../components/landing/HeroSection';
 import ProblemSection from '../../components/landing/ProblemSection';
@@ -10,16 +9,14 @@ import FinalCtaSection from '../../components/landing/FinalCtaSection';
 import { pageTransition } from '../../utils/motion';
 
 export default function LandingPage() {
-  const { lang } = useOutletContext();
-
   return (
     <motion.div {...pageTransition}>
-      <HeroSection lang={lang} />
-      <ProblemSection lang={lang} />
-      <WorkflowSection lang={lang} />
-      <CapabilitiesSection lang={lang} />
-      <TransparencySection lang={lang} />
-      <FinalCtaSection lang={lang} />
+      <HeroSection />
+      <ProblemSection />
+      <WorkflowSection />
+      <CapabilitiesSection />
+      <TransparencySection />
+      <FinalCtaSection />
     </motion.div>
   );
 }

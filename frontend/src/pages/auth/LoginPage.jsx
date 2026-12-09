@@ -5,11 +5,14 @@ import { ArrowRight, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import BrandMark from '../../components/common/BrandMark';
 import Button from '../../components/common/Button';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
+import LanguageSelector from '../../components/common/LanguageSelector';
 import { useAuth } from '../../hooks/useAuth';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function LoginPage() {
   const { login, isAuthenticated, user, sessionNotice, clearNotice } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,12 +36,12 @@ export default function LoginPage() {
   const validate = () => {
     const errors = {};
     if (!email.trim()) {
-      errors.email = 'Email address is required.';
+      errors.email = t.auth.login.emailRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errors.email = 'Enter a valid email address.';
+      errors.email = t.auth.login.emailInvalid;
     }
     if (!password) {
-      errors.password = 'Password is required.';
+      errors.password = t.auth.login.passwordRequired;
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -59,13 +62,15 @@ export default function LoginPage() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setServerError(result.error);
+      setServerError(result.error || t.auth.invalidCreds);
       return;
     }
 
     const fallback = result.user.role === 'citizen' ? '/citizen' : '/staff';
     navigate(location.state?.from || fallback, { replace: true });
   };
+
+  const noticeText = sessionNotice ? t.auth.sessionExpired : '';
 
   return (
     <motion.div
@@ -76,61 +81,65 @@ export default function LoginPage() {
       <div className="lg:col-span-5 bg-[#242725] text-[#F6F3EC] p-8 sm:p-12 lg:p-14 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#3A3E3B]">
         <div className="space-y-8">
           <Link to="/" aria-label="Return to JanSahayAI Home">
-            <BrandMark inverted subtitle="Civic Grievance Platform" />
+            <BrandMark inverted subtitle={t.nav.platformSubtitle} />
           </Link>
 
           <div className="space-y-4 pt-6 border-t border-white/15">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A68B59]">
-              Unified Portal Access
+              {t.auth.login.panelEyebrow}
             </p>
             <h1 className="font-editorial text-3xl sm:text-4xl leading-tight text-[#FFFFFF]">
-              Sign in to file, inspect, or resolve civic grievances.
+              {t.auth.login.panelHeading}
             </h1>
             <p className="text-sm text-[#B9B4AA] leading-relaxed max-w-md">
-              JanSahayAI authenticates citizens, department officers, and administrators through a single JWT-secured gateway and routes each account to its designated workspace.
+              {t.auth.login.panelDesc}
             </p>
           </div>
         </div>
 
         <div className="pt-10 space-y-2 border-t border-white/10 mt-10 text-xs text-[#B9B4AA]">
           <p className="text-[11px] uppercase tracking-[0.12em] text-[#A68B59] font-semibold">
-            Role-Based Routing
+            {t.auth.login.roleRoutingTitle}
           </p>
           <p className="leading-relaxed">
-            Citizen accounts open the grievance lodging and tracking workspace; officer and administrator accounts open the departmental operations console.
+            {t.auth.login.roleRoutingDesc}
           </p>
         </div>
       </div>
 
       {/* Right Authentication Form */}
-      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12 lg:p-16">
-        <div className="w-full max-w-md space-y-7">
+      <div className="lg:col-span-7 flex flex-col justify-center p-6 sm:p-12 lg:p-16 relative">
+        <div className="w-full max-w-md mx-auto space-y-7">
+          <div className="flex justify-end">
+            <LanguageSelector id="login-lang-select" label={t.common.selectLanguage} />
+          </div>
+
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-              Account Sign In
+              {t.auth.login.formEyebrow}
             </p>
             <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725]">
-              Welcome back
+              {t.auth.login.formHeading}
             </h2>
             <p className="text-sm text-[#585751]">
-              Enter your registered email and password to continue.
+              {t.auth.login.formDesc}
             </p>
           </div>
 
-          {(sessionNotice || serverError) && (
+          {(noticeText || serverError) && (
             <div
               role="alert"
               className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-start gap-2.5"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{serverError || sessionNotice}</span>
+              <span>{serverError || noticeText}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <FormField
               id="login-email"
-              label="Email Address"
+              label={t.auth.login.emailLabel}
               error={fieldErrors.email}
               required
             >
@@ -140,14 +149,14 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+                placeholder={t.auth.login.emailPlaceholder}
                 className={inputBaseClass}
               />
             </FormField>
 
             <FormField
               id="login-password"
-              label="Password"
+              label={t.auth.login.passwordLabel}
               error={fieldErrors.password}
               required
             >
@@ -158,13 +167,13 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={t.auth.login.passwordPlaceholder}
                   className={`${inputBaseClass} pr-11`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#585751] hover:text-[#242725] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -180,7 +189,7 @@ export default function LoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 accent-[#713B3B]"
                 />
-                <span>Keep session signed in on this device</span>
+                <span>{t.auth.login.rememberMe}</span>
               </label>
             </div>
 
@@ -191,18 +200,18 @@ export default function LoginPage() {
               loading={submitting}
               className="w-full"
             >
-              <span>{submitting ? 'Signing In...' : 'Sign In'}</span>
+              <span>{submitting ? t.auth.login.signingIn : t.auth.login.signIn}</span>
               {!submitting && <ArrowRight className="w-4 h-4" />}
             </Button>
           </form>
 
           <div className="pt-5 border-t border-[#D6CFC2] flex flex-wrap items-center justify-between gap-2 text-sm text-[#585751]">
-            <span>New citizen to JanSahayAI?</span>
+            <span>{t.auth.login.newCitizen}</span>
             <Link
               to="/signup"
               className="font-semibold text-[#713B3B] hover:underline underline-offset-4"
             >
-              Create Citizen Account
+              {t.auth.login.createAccount}
             </Link>
           </div>
         </div>

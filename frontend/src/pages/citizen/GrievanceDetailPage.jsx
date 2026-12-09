@@ -22,21 +22,23 @@ import {
   getPlainStatusExplanation,
   GRIEVANCE_LIFECYCLE,
 } from '../../utils/grievanceHelpers';
+import { useTranslation } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function GrievanceDetailPage() {
   const { id } = useParams();
   const { isStaff } = useAuth();
+  const { language, t } = useTranslation();
 
   const [grievance, setGrievance] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
 
   // Staff update controls
   const [nextStatus, setNextStatus] = useState('IN_PROGRESS');
   const [resolutionNote, setResolutionNote] = useState('');
   const [updating, setUpdating] = useState(false);
-  const [updateMessage, setUpdateMessage] = useState('');
+  const [updatedStatusKey, setUpdatedStatusKey] = useState('');
   const [updateError, setUpdateError] = useState('');
 
   useEffect(() => {
@@ -45,13 +47,13 @@ export default function GrievanceDetailPage() {
       .then((data) => {
         if (active) {
           setGrievance(data);
-          setError('');
+          setError(null);
           setNextStatus(data.status || 'SUBMITTED');
           setResolutionNote(data.resolutionNote || '');
         }
       })
       .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load grievance details.'));
+        if (active) setError({ message: extractApiError(err, '') });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -65,14 +67,14 @@ export default function GrievanceDetailPage() {
     e.preventDefault();
     setUpdating(true);
     setUpdateError('');
-    setUpdateMessage('');
+    setUpdatedStatusKey('');
     try {
       await updateGrievanceStatus(id, { status: nextStatus, resolutionNote });
       const refreshed = await getGrievanceById(id);
       setGrievance(refreshed);
-      setUpdateMessage(`Status updated to ${nextStatus}.`);
+      setUpdatedStatusKey(nextStatus);
     } catch (err) {
-      setUpdateError(extractApiError(err, 'Failed to update grievance status.'));
+      setUpdateError(extractApiError(err, t.detail.updateError));
     } finally {
       setUpdating(false);
     }
@@ -88,19 +90,19 @@ export default function GrievanceDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#585751] hover:text-[#242725] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Grievances</span>
+          <span>{t.detail.backLink}</span>
         </Link>
       </div>
 
       {loading ? (
-        <LoadingState label="Loading grievance record and audit timeline..." rows={5} />
+        <LoadingState label={t.detail.loadingLabel} rows={5} />
       ) : error ? (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-5 py-4 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error.message || t.detail.loadError}</span>
         </div>
       ) : grievance ? (
         <div className="space-y-8">
@@ -119,8 +121,8 @@ export default function GrievanceDetailPage() {
             </h1>
 
             <p className="text-xs font-mono text-[#585751]">
-              Filed {formatDateTime(grievance.createdAt)}
-              {grievance.citizen?.name ? ` · Reported by ${grievance.citizen.name}` : ''}
+              {t.detail.filedOn} {formatDateTime(grievance.createdAt, language)}
+              {grievance.citizen?.name ? ` · ${t.detail.reportedBy} ${grievance.citizen.name}` : ''}
             </p>
           </div>
 
@@ -128,40 +130,40 @@ export default function GrievanceDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 border border-[#D6CFC2] bg-[#FAF8F4] divide-y sm:divide-y-0 sm:divide-x divide-[#D6CFC2]">
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                Category
+                {t.detail.category}
               </p>
               <p className="text-sm font-medium text-[#242725] mt-1">
-                {grievance.category || 'Uncategorized'}
+                {grievance.category || t.common.uncategorized}
               </p>
             </div>
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                Responsible Department
+                {t.detail.responsibleDept}
               </p>
               <p className="text-sm font-medium text-[#713B3B] mt-1">
-                {grievance.department?.name || 'Pending assignment'}
+                {grievance.department?.name || t.detail.pendingAssignment}
               </p>
             </div>
             <div className="p-4">
-  <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-    Assigned Officer
-  </p>
-  <p className="text-sm font-medium text-[#713B3B] mt-1">
-    {grievance.assignedTo?.name || 'Not yet assigned'}
-  </p>
-</div>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
+                {t.detail.assignedOfficer}
+              </p>
+              <p className="text-sm font-medium text-[#713B3B] mt-1">
+                {grievance.assignedTo?.name || t.detail.notYetAssigned}
+              </p>
+            </div>
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                Location
+                {t.detail.location}
               </p>
               <p className="text-sm text-[#242725] mt-1 flex items-start gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#713B3B] shrink-0 mt-0.5" />
-                <span>{grievance.location?.address || 'Not specified'}</span>
+                <span>{grievance.location?.address || t.common.notSpecified}</span>
               </p>
             </div>
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-                SLA Risk Score
+                {t.detail.slaRiskScore}
               </p>
               <div className="mt-1.5">
                 <SlaRiskIndicator score={grievance.slaRiskScore} />
@@ -175,7 +177,7 @@ export default function GrievanceDetailPage() {
             <div className="lg:col-span-7 space-y-6">
               <section className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 space-y-3">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                  Complaint Description
+                  {t.detail.complaintDesc}
                 </h2>
                 <p className="text-sm sm:text-base text-[#242725] leading-relaxed whitespace-pre-line">
                   {grievance.description}
@@ -185,13 +187,14 @@ export default function GrievanceDetailPage() {
               {/* Plain-Language Status Translation */}
               <section className="border-l-2 border-[#713B3B] bg-[#FAF8F4] border-y border-r border-y-[#D6CFC2] border-r-[#D6CFC2] p-5 space-y-1.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#713B3B]">
-                  Plain-Language Status Explanation
+                  {t.detail.plainStatusTitle}
                 </p>
                 <p className="text-sm text-[#242725] leading-relaxed">
                   {getPlainStatusExplanation(
                     grievance.status,
                     grievance.department?.name,
-                    grievance.resolutionNote
+                    grievance.resolutionNote,
+                    language
                   )}
                 </p>
               </section>
@@ -199,7 +202,7 @@ export default function GrievanceDetailPage() {
               {grievance.aiSummary && (
                 <section className="border border-[#D6CFC2] bg-[#FAF8F4] p-5 space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                    AI-Generated Triage Summary
+                    {t.detail.aiSummaryTitle}
                   </p>
                   <p className="text-sm text-[#242725] leading-relaxed">
                     {grievance.aiSummary}
@@ -210,7 +213,7 @@ export default function GrievanceDetailPage() {
               {grievance.resolutionNote && (
                 <section className="border border-[#B6D0BF] bg-[#E2ECE5]/45 p-5 space-y-1.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#2B533F]">
-                    Department Resolution Note
+                    {t.detail.resolutionNoteTitle}
                   </p>
                   <p className="text-sm text-[#242725] leading-relaxed">
                     {grievance.resolutionNote}
@@ -224,11 +227,11 @@ export default function GrievanceDetailPage() {
                   <div className="flex items-center gap-2">
                     <Layers className="w-4 h-4 text-[#713B3B]" />
                     <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#242725]">
-                      Linked Duplicate Reports ({grievance.duplicateOf.length})
+                      {t.detail.linkedDuplicates} ({grievance.duplicateOf.length})
                     </h2>
                   </div>
                   <p className="text-xs text-[#585751]">
-                    Other citizens independently reported a semantically similar issue in this cluster:
+                    {t.detail.duplicateDesc}
                   </p>
                   <ul className="divide-y divide-[#E8E3D9] border-t border-[#E8E3D9]">
                     {grievance.duplicateOf.map((dup) => (
@@ -246,7 +249,7 @@ export default function GrievanceDetailPage() {
                               to={`/staff/grievances/${dup._id}`}
                               className="font-semibold text-[#713B3B] hover:underline"
                             >
-                              Inspect
+                              {t.detail.inspect}
                             </Link>
                           )}
                         </div>
@@ -260,13 +263,16 @@ export default function GrievanceDetailPage() {
               {isStaff && (
                 <section className="border border-[#242725] bg-[#FAF8F4] p-6 space-y-4">
                   <h2 className="font-heading text-base font-semibold text-[#242725]">
-                    Officer / Admin Case Action
+                    {t.detail.staffActionTitle}
                   </h2>
 
-                  {updateMessage && (
+                  {updatedStatusKey && (
                     <div className="border border-[#B6D0BF] bg-[#E2ECE5]/60 px-3.5 py-2.5 text-xs text-[#2B533F] flex items-center gap-2 font-medium">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>{updateMessage}</span>
+                      <span>
+                        {t.detail.statusUpdatedPrefix}{' '}
+                        {t.common.statuses[updatedStatusKey] || updatedStatusKey}.
+                      </span>
                     </div>
                   )}
 
@@ -278,7 +284,7 @@ export default function GrievanceDetailPage() {
                   )}
 
                   <form onSubmit={handleStatusUpdate} className="space-y-4">
-                    <FormField id="staff-status" label="Update Lifecycle Stage">
+                    <FormField id="staff-status" label={t.detail.updateStageLabel}>
                       <select
                         id="staff-status"
                         value={nextStatus}
@@ -287,7 +293,7 @@ export default function GrievanceDetailPage() {
                       >
                         {GRIEVANCE_LIFECYCLE.map((s) => (
                           <option key={s.key} value={s.key}>
-                            {s.label} ({s.key})
+                            {t.common.statuses[s.key] || s.label} ({s.key})
                           </option>
                         ))}
                       </select>
@@ -295,21 +301,21 @@ export default function GrievanceDetailPage() {
 
                     <FormField
                       id="staff-note"
-                      label="Resolution / Action Note"
-                      hint="Visible to citizen on timeline"
+                      label={t.detail.resolutionNoteLabel}
+                      hint={t.detail.resolutionNoteHint}
                     >
                       <textarea
                         id="staff-note"
                         rows={3}
                         value={resolutionNote}
                         onChange={(e) => setResolutionNote(e.target.value)}
-                        placeholder="Describe inspection findings or remedial work..."
+                        placeholder={t.detail.resolutionNotePlaceholder}
                         className={inputBaseClass}
                       />
                     </FormField>
 
                     <Button type="submit" variant="primary" size="md" loading={updating}>
-                      {updating ? 'Saving Status...' : 'Save Status Transition'}
+                      {updating ? t.detail.savingStatus : t.detail.saveTransition}
                     </Button>
                   </form>
                 </section>
@@ -321,15 +327,17 @@ export default function GrievanceDetailPage() {
                   <div className="flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-[#713B3B]" />
                     <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#242725]">
-                      Resolution Feedback
+                      {t.detail.feedbackTitle}
                     </h2>
                   </div>
                   <p className="text-xs text-[#585751] leading-relaxed">
-                    This grievance has reached the {grievance.status} stage. Citizen satisfaction feedback persistence is not yet exposed by the current backend API schema; if the issue persists, please reference{' '}
+                    {t.detail.feedbackBodyPrefix}{' '}
+                    {t.common.statuses[grievance.status] || grievance.status}{' '}
+                    {t.detail.feedbackBodyMiddle}{' '}
                     <span className="font-mono font-semibold text-[#242725]">
                       {grievance.grievanceId}
                     </span>{' '}
-                    when filing a follow-up.
+                    {t.detail.feedbackBodySuffix}
                   </p>
                 </section>
               )}
@@ -339,10 +347,10 @@ export default function GrievanceDetailPage() {
             <aside className="lg:col-span-5 border border-[#D6CFC2] bg-[#FAF8F4] p-6 space-y-5">
               <div className="border-b border-[#E8E3D9] pb-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#713B3B]">
-                  Audit Trail
+                  {t.detail.auditTrailEyebrow}
                 </p>
                 <h2 className="font-heading text-lg font-semibold text-[#242725] mt-0.5">
-                  Resolution Timeline
+                  {t.detail.timelineTitle}
                 </h2>
               </div>
 

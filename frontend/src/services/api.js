@@ -27,6 +27,14 @@ export function persistAuthSession(userData, rememberMe = true) {
   storage.setItem(USER_KEY, JSON.stringify(profile));
 }
 
+export function updateStoredUser(profile) {
+  if (localStorage.getItem(TOKEN_KEY)) {
+    localStorage.setItem(USER_KEY, JSON.stringify(profile));
+  } else if (sessionStorage.getItem(TOKEN_KEY)) {
+    sessionStorage.setItem(USER_KEY, JSON.stringify(profile));
+  }
+}
+
 export function clearAuthSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

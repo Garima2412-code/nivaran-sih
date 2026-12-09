@@ -29,6 +29,7 @@ import LodgeGrievancePage from './pages/citizen/LodgeGrievancePage';
 import MyGrievancesPage from './pages/citizen/MyGrievancesPage';
 import GrievanceDetailPage from './pages/citizen/GrievanceDetailPage';
 import NotificationsPage from './pages/citizen/NotificationsPage';
+import ProfilePage from './pages/citizen/ProfilePage';
 
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffGrievancesPage from './pages/staff/StaffGrievancesPage';
@@ -65,6 +66,7 @@ function AnimatedRoutes() {
           <Route path="grievances" element={<MyGrievancesPage />} />
           <Route path="grievances/:id" element={<GrievanceDetailPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
 
         {/* Officer & Admin Workspace */}

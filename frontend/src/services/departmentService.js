@@ -20,3 +20,19 @@ export async function createDepartment({ name, category, slaHours, contactEmail 
   const { data } = await api.post('/api/departments', payload);
   return data;
 }
+
+export async function updateDepartment(id, { name, category, slaHours, contactEmail }) {
+  const payload = {
+    ...(name !== undefined ? { name: name.trim() } : {}),
+    ...(category !== undefined ? { category: category.trim() } : {}),
+    ...(slaHours !== undefined && slaHours !== '' ? { slaHours: Number(slaHours) } : {}),
+    ...(contactEmail !== undefined ? { contactEmail: contactEmail.trim() } : {}),
+  };
+  const { data } = await api.patch(`/api/departments/${id}`, payload);
+  return data;
+}
+
+export async function deleteDepartment(id) {
+  const { data } = await api.delete(`/api/departments/${id}`);
+  return data;
+}

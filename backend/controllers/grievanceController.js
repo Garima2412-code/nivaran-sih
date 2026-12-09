@@ -6,10 +6,44 @@ const asyncHandler = require("../middleware/asyncHandler");
 const ApiError = require("../middleware/apiError");
 const Department = require("../models/Department");
 
-// @route POST /api/grievances  (citizen)
+const CATEGORY_ALIASES = {
+  "solid waste management": "Waste Management",
+  "electrical maintenance division": "Street Lighting",
+  "water supply & sewerage board": "Water Supply",
+  "municipal roads & infrastructure office": "Roads",
+};
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const normalizePriority = (priority) => {
+  const upper = String(priority || "MEDIUM").trim().toUpperCase();
+  if (upper === "CRITICAL" || upper === "HIGH") return "High";
+  if (upper === "LOW") return "Low";
+  return "Medium";
+};
+
+const resolveDepartmentDoc = async (aiResult) => {
+  const candidates = [aiResult?.department, aiResult?.category]
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter(Boolean);
+
+  for (const candidate of candidates) {
+    const alias = CATEGORY_ALIASES[candidate.toLowerCase()];
+    const terms = alias ? [candidate, alias] : [candidate];
+    for (const term of terms) {
+      const regex = new RegExp(`^${escapeRegex(term)}$`, "i");
+      const doc = await Department.findOne({
+        $or: [{ category: regex }, { name: regex }],
+      });
+      if (doc) return doc;
+    }
+  }
+  return null;
+};
+
 // @route POST /api/grievances/analyze
 // @desc Analyze a grievance without saving it
- analyzeGrievancePreview = asyncHandler(async (req, res) => {
+const analyzeGrievancePreview = asyncHandler(async (req, res) => {
   const { description, location } = req.body;
 
   if (!description || description.trim().length < 10) {
@@ -17,33 +51,23 @@ const Department = require("../models/Department");
   }
 
   const aiResult = await analyzeGrievance(description, location || {});
-
-  const departmentDoc = await Department.findOne({
-    $or: [
-      { name: aiResult.department },
-      { category: aiResult.department },
-      { name: aiResult.category },
-      { category: aiResult.category },
-    ],
-  });
+  const departmentDoc = await resolveDepartmentDoc(aiResult);
 
   res.json({
     ...aiResult,
+    priority: normalizePriority(aiResult.priority),
+    department: departmentDoc ? departmentDoc.name : aiResult.department,
+    departmentId: departmentDoc ? departmentDoc._id : null,
     slaHours: departmentDoc?.slaHours ?? null,
   });
 });
+
+// @route POST /api/grievances  (citizen)
 const createGrievance = asyncHandler(async (req, res) => {
   const { title, description, location } = req.body;
 
-  const aiResult = await analyzeGrievance(description);
-  const departmentDoc = await Department.findOne({
-  $or: [
-    { name: aiResult.department },
-    { category: aiResult.department },
-    { name: aiResult.category },
-    { category: aiResult.category },
-  ],
-});
+  const aiResult = await analyzeGrievance(description, location || {});
+  const departmentDoc = await resolveDepartmentDoc(aiResult);
 
   const grievance = await Grievance.create({
     grievanceId: generateGrievanceId(),
@@ -52,13 +76,15 @@ const createGrievance = asyncHandler(async (req, res) => {
     description,
     category: aiResult.category,
     department: departmentDoc ? departmentDoc._id : null,
-    priority: (aiResult.priority || "MEDIUM").toLowerCase().replace(/^./, (char) => char.toUpperCase()),
+    priority: normalizePriority(aiResult.priority),
     aiSummary: aiResult.summary,
-    duplicateOf: aiResult.duplicateOf,
-    slaRiskScore: aiResult.slaRiskScore,
+    duplicateOf: Array.isArray(aiResult.duplicateOf) ? aiResult.duplicateOf : [],
+    slaRiskScore: typeof aiResult.slaRiskScore === "number" ? aiResult.slaRiskScore : 0,
     location: location || {},
     statusHistory: [{ status: "SUBMITTED", changedBy: req.user._id }],
   });
+
+  await grievance.populate("department", "name category slaHours");
 
   res.status(201).json({
     ...grievance.toObject(),
