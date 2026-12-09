@@ -7,7 +7,7 @@ export const translations = {
     selectLang: "Select Language / भाषा",
     portalTitle: "NIVARAN PORTAL",
     portalSubtitle: "Ministry of Housing & Urban Affairs (MoHUA)",
-    officerPortal: "Officer Portal",
+    officerPortal: "Officer / Admin Portal",
     logIn: "Log In",
     signUp: "Sign Up",
     navHome: "Home",
@@ -17,7 +17,32 @@ export const translations = {
     navDepts: "MoHUA Departments",
     navLinks: "Useful Links & FAQs",
     searchPlaceholder: "Search Portal...",
-    
+
+    // Auth / Session Banner
+    welcomeLabel: "Welcome,",
+    roleCitizen: "Registered Citizen",
+    roleOfficer: "Department Officer",
+    roleAdmin: "System Administrator",
+    signOut: "Sign Out",
+    authCitizenPortal: "Citizen Portal",
+    authOfficerAdminPortal: "Officer / Admin Sign In",
+    authCitizenSignIn: "Citizen Sign In",
+    authCitizenSignUp: "Citizen Sign Up",
+    authOfficerSignIn: "Official Officer / Admin Portal",
+    authOfficerSubtitle: "Ministry of Housing & Urban Affairs Staff Login",
+    authCitizenSubtitle: "Access your NIVARAN citizen account",
+    authFullName: "Full Name",
+    authEmailLabel: "Email Address",
+    authOfficerEmailLabel: "Official Gov Email ID",
+    authPasswordLabel: "Password",
+    authCreateAccountBtn: "Create Citizen Account",
+    authSignInBtn: "Sign In to Account",
+    authSigningIn: "Signing in...",
+    authAlreadyAccount: "Already have an account?",
+    authNewToPortal: "New to NIVARAN Portal?",
+    authCreateAccountLink: "Create Account",
+    authSignInLink: "Sign In",
+
     // Hero
     heroMinistryBadge: "Ministry of Housing & Urban Affairs • Government of India",
     heroTitle: "NIVARAN Grievance Redressal Portal",
@@ -25,18 +50,18 @@ export const translations = {
     heroDesc2: "The platform enables citizens to submit civic grievances in plain English or regional Indian languages. Through automated natural language indexing, grievances are dispatched to responsible municipal departments while tracking Service Level Agreements (SLAs) for timely resolution.",
     heroBtnSignUp: "Register / Sign Up",
     heroBtnLogIn: "Citizen Log In",
-    heroOfficerSignIn: "Official Officer Sign In →",
-    heroLangBadge: "22 Regional Languages Supported",
+    heroOfficerSignIn: "Official Officer / Admin Sign In →",
+    heroLangBadge: "6 Portal UI Languages",
     heroPrivacyBadge: "DPDP Act 2023 Compliant",
     heroBannerTitle: "Digital India Governance Framework",
     heroBannerSubtitle: "Connecting citizens directly with municipal corporation authorities across India.",
-    
+
     // Stats
     statAccuracy: "Department Allocation Accuracy",
     statResolved: "Resolved Citizen Grievances",
     statSlaTime: "Average SLA Response Time",
     statDepts: "Connected MoHUA Departments",
-    
+
     // About
     aboutBadge: "Ministry Overview",
     aboutHeading: "ABOUT NIVARAN PORTAL",
@@ -50,11 +75,41 @@ export const translations = {
     aboutCardBadge: "About Portal",
     aboutCardTitle: "Modern Civic Governance & SLA Enforcement Framework",
     aboutCardDesc: "The NIVARAN Portal bridges the gap between citizens and municipal authorities across India. By standardizing grievance categorization and automating department dispatch, the portal reduces resolution times and provides plain-language status updates for citizens.",
-    
+
     // Pillars
     pillarsHeading: "KEY PLATFORM PROGRAMMES & PILLARS",
     pillarsSubheading: "Core operational frameworks powering the NIVARAN civic grievance system.",
-    
+
+    // Departments & Admin Management
+    deptBadge: "Ministry Directory",
+    deptHeading: "SUPPORTED MoHUA DEPARTMENTS & SLAs",
+    deptSubheading: "Live municipal departments with predefined Service Level Agreement resolution targets.",
+    deptAdminPanelTitle: "Admin Department Management",
+    deptAddBtn: "Add Department",
+    deptEditBtn: "Edit",
+    deptDeleteBtn: "Delete",
+    deptSlaLabel: "SLA",
+    deptHoursUnit: "Hours",
+    deptNameLabel: "Department Name",
+    deptCategoryLabel: "Category",
+    deptSlaHoursLabel: "SLA Target (Hours)",
+    deptEmailLabel: "Contact Email (Optional)",
+    deptSaveBtn: "Save Changes",
+    deptCreateBtn: "Create Department",
+    deptSavingBtn: "Saving...",
+    deptCancelBtn: "Cancel",
+    deptFormAddTitle: "Add New Department",
+    deptFormEditTitle: "Edit Department",
+    deptConfirmDeleteTitle: "Confirm Department Deletion",
+    deptConfirmDeleteMsg: "Are you sure you want to delete this department? Departments with assigned grievances cannot be deleted.",
+    deptConfirmDeleteBtn: "Delete Department",
+    deptDeletingBtn: "Deleting...",
+    deptLoading: "Loading departments...",
+    deptEmpty: "No departments found.",
+    deptCreateSuccess: "Department created successfully.",
+    deptUpdateSuccess: "Department updated successfully.",
+    deptDeleteSuccess: "Department deleted successfully.",
+
     // Updates
     whatsNew: "What's New",
     guidelines: "Ministry Guidelines",
@@ -66,7 +121,7 @@ export const translations = {
     footerAddress: "Nirman Bhawan, New Delhi - 110011",
     footerHours: "Working Hours: 9:00 AM - 5:30 PM (Mon-Fri)",
     footerHelplineTitle: "National Helpline",
-    footerHelplineSub: "Available 24x7 in 12 Regional Indian Languages",
+    footerHelplineSub: "Available 24x7 in Regional Indian Languages",
     footerRights: "© 2026 NIVARAN Portal • Ministry of Housing and Urban Affairs (MoHUA), Government of India. All Rights Reserved."
   },
   hi: {
@@ -77,7 +132,7 @@ export const translations = {
     selectLang: "भाषा चुनें / Select Language",
     portalTitle: "निवारण पोर्टल",
     portalSubtitle: "आवासन और शहरी कार्य मंत्रालय (MoHUA)",
-    officerPortal: "अधिकारी पोर्टल",
+    officerPortal: "अधिकारी / एडमिन पोर्टल",
     logIn: "लॉग इन करें",
     signUp: "साइन अप करें",
     navHome: "मुख्य पृष्ठ",
@@ -87,7 +142,32 @@ export const translations = {
     navDepts: "मंत्रालय विभाग",
     navLinks: "उपयोगी लिंक एवं प्रश्न",
     searchPlaceholder: "पोर्टल खोजें...",
-    
+
+    // Auth / Session Banner
+    welcomeLabel: "स्वागत है,",
+    roleCitizen: "पंजीकृत नागरिक",
+    roleOfficer: "विभाग अधिकारी",
+    roleAdmin: "सिस्टम प्रशासक",
+    signOut: "साइन आउट",
+    authCitizenPortal: "नागरिक पोर्टल",
+    authOfficerAdminPortal: "अधिकारी / एडमिन लॉग इन",
+    authCitizenSignIn: "नागरिक लॉग इन",
+    authCitizenSignUp: "नागरिक पंजीकरण",
+    authOfficerSignIn: "आधिकारिक अधिकारी / एडमिन पोर्टल",
+    authOfficerSubtitle: "आवासन और शहरी कार्य मंत्रालय कर्मचारी लॉग इन",
+    authCitizenSubtitle: "अपने निवारण नागरिक खाते में प्रवेश करें",
+    authFullName: "पूरा नाम",
+    authEmailLabel: "ईमेल पता",
+    authOfficerEmailLabel: "आधिकारिक सरकारी ईमेल आईडी",
+    authPasswordLabel: "पासवर्ड",
+    authCreateAccountBtn: "नागरिक खाता बनाएं",
+    authSignInBtn: "खाते में साइन इन करें",
+    authSigningIn: "साइन इन हो रहा है...",
+    authAlreadyAccount: "क्या पहले से खाता है?",
+    authNewToPortal: "निवारण पोर्टल पर नए हैं?",
+    authCreateAccountLink: "खाता बनाएं",
+    authSignInLink: "साइन इन करें",
+
     // Hero
     heroMinistryBadge: "आवासन और शहरी कार्य मंत्रालय • भारत सरकार",
     heroTitle: "निवारण नागरिक शिकायत निवारण पोर्टल",
@@ -95,18 +175,18 @@ export const translations = {
     heroDesc2: "यह पोर्टल नागरिकों को हिंदी और क्षेत्रीय भारतीय भाषाओं में अपनी नागरिक समस्याओं को दर्ज करने की सुविधा देता है। स्वचालित प्रणाली के माध्यम से शिकायतों को संबंधित नगर निगम विभागों तक तुरंत पहुंचाया जाता है।",
     heroBtnSignUp: "पंजीकरण / साइन अप",
     heroBtnLogIn: "नागरिक लॉग इन",
-    heroOfficerSignIn: "अधिकारी लॉग इन करें →",
-    heroLangBadge: "22 क्षेत्रीय भाषाएं समर्थित",
+    heroOfficerSignIn: "अधिकारी / एडमिन लॉग इन करें →",
+    heroLangBadge: "6 पोर्टल भाषाएं समर्थित",
     heroPrivacyBadge: "डीपीडीपी अधिनियम 2023 अनुपालित",
     heroBannerTitle: "डिजिटल इंडिया गवर्नेंस ढांचा",
     heroBannerSubtitle: "भारत भर के नागरिकों को सीधे नगर निगम अधिकारियों से जोड़ना।",
-    
+
     // Stats
     statAccuracy: "विभाग आवंटन सटीकता",
     statResolved: "निवारित नागरिक शिकायतें",
     statSlaTime: "औसत एसएलए प्रतिक्रिया समय",
     statDepts: "संबद्ध MoHUA विभाग",
-    
+
     // About
     aboutBadge: "मंत्रालय अवलोकन",
     aboutHeading: "निवारण पोर्टल के बारे में",
@@ -120,11 +200,41 @@ export const translations = {
     aboutCardBadge: "पोर्टल परिचय",
     aboutCardTitle: "आधुनिक नागरिक शासन और एसएलए प्रवर्तन ढांचा",
     aboutCardDesc: "निवारण पोर्टल भारत भर में नागरिकों और नगरपालिका अधिकारियों के बीच की दूरी को कम करता है। शिकायतों के स्वचालित वर्गीकरण से समाधान समय में भारी कमी आती है।",
-    
+
     // Pillars
     pillarsHeading: "मुख्य मंच कार्यक्रम व स्तंभ",
     pillarsSubheading: "निवारण नागरिक शिकायत प्रणाली को संचालित करने वाले मुख्य ढाँचे।",
-    
+
+    // Departments & Admin Management
+    deptBadge: "मंत्रालय निर्देशिका",
+    deptHeading: "संबद्ध MoHUA विभाग और एसएलए",
+    deptSubheading: "पूर्वनिर्धारित सेवा स्तर समझौता (SLA) लक्ष्यों के साथ सक्रिय नगर निगम विभाग।",
+    deptAdminPanelTitle: "एडमिन विभाग प्रबंधन",
+    deptAddBtn: "विभाग जोड़ें",
+    deptEditBtn: "संपादित करें",
+    deptDeleteBtn: "हटाएं",
+    deptSlaLabel: "एसएलए",
+    deptHoursUnit: "घंटे",
+    deptNameLabel: "विभाग का नाम",
+    deptCategoryLabel: "श्रेणी",
+    deptSlaHoursLabel: "एसएलए लक्ष्य (घंटे)",
+    deptEmailLabel: "संपर्क ईमेल (वैकल्पिक)",
+    deptSaveBtn: "परिवर्तन सहेजें",
+    deptCreateBtn: "विभाग बनाएं",
+    deptSavingBtn: "सहेजा जा रहा है...",
+    deptCancelBtn: "रद्द करें",
+    deptFormAddTitle: "नया विभाग जोड़ें",
+    deptFormEditTitle: "विभाग संपादित करें",
+    deptConfirmDeleteTitle: "विभाग हटाने की पुष्टि करें",
+    deptConfirmDeleteMsg: "क्या आप वाकई इस विभाग को हटाना चाहते हैं? जिन विभागों को शिकायतें सौंपी गई हैं उन्हें हटाया नहीं जा सकता।",
+    deptConfirmDeleteBtn: "विभाग हटाएं",
+    deptDeletingBtn: "हटाया जा रहा है...",
+    deptLoading: "विभाग लोड हो रहे हैं...",
+    deptEmpty: "कोई विभाग नहीं मिला।",
+    deptCreateSuccess: "विभाग सफलतापूर्वक बनाया गया।",
+    deptUpdateSuccess: "विभाग सफलतापूर्वक अपडेट किया गया।",
+    deptDeleteSuccess: "विभाग सफलतापूर्वक हटाया गया।",
+
     // Updates
     whatsNew: "नवीनतम समाचार",
     guidelines: "मंत्रालय दिशानिर्देश",
@@ -136,7 +246,7 @@ export const translations = {
     footerAddress: "निर्माण भवन, नई दिल्ली - 110011",
     footerHours: "कार्य समय: सुबह 9:00 - शाम 5:30 (सोम-शुक्र)",
     footerHelplineTitle: "राष्ट्रीय हेल्पलाइन",
-    footerHelplineSub: "12 भारतीय भाषाओं में 24x7 उपलब्ध",
+    footerHelplineSub: "क्षेत्रीय भारतीय भाषाओं में 24x7 उपलब्ध",
     footerRights: "© 2026 निवारण पोर्टल • आवासन और शहरी कार्य मंत्रालय, भारत सरकार। सर्वाधिकार सुरक्षित।"
   },
   mr: {
@@ -147,7 +257,7 @@ export const translations = {
     selectLang: "भाषा निवडा",
     portalTitle: "निवारण पोर्टल",
     portalSubtitle: "गृहनिर्माण आणि शहरी व्यवहार मंत्रालय (MoHUA)",
-    officerPortal: "अधिकारी पोर्टल",
+    officerPortal: "अधिकारी / ॲडमिन पोर्टल",
     logIn: "लॉग इन करा",
     signUp: "साइन अप करा",
     navHome: "मुख्य पृष्ठ",
@@ -157,7 +267,32 @@ export const translations = {
     navDepts: "विभाग माहिती",
     navLinks: "उपयुक्त लिंक्स",
     searchPlaceholder: "शोधा...",
-    
+
+    // Auth / Session Banner
+    welcomeLabel: "स्वागत आहे,",
+    roleCitizen: "नोंदणीकृत नागरिक",
+    roleOfficer: "विभाग अधिकारी",
+    roleAdmin: "प्रणाली प्रशासक",
+    signOut: "साइन आउट",
+    authCitizenPortal: "नागरिक पोर्टल",
+    authOfficerAdminPortal: "अधिकारी / ॲडमिन लॉग इन",
+    authCitizenSignIn: "नागरिक लॉग इन",
+    authCitizenSignUp: "नागरिक नोंदणी",
+    authOfficerSignIn: "अधिकृत अधिकारी / ॲडमिन पोर्टल",
+    authOfficerSubtitle: "गृहनिर्माण आणि शहरी व्यवहार मंत्रालय कर्मचारी लॉग इन",
+    authCitizenSubtitle: "तुमच्या निवारण नागरिक खात्यात प्रवेश करा",
+    authFullName: "पूर्ण नाव",
+    authEmailLabel: "ईमेल पत्ता",
+    authOfficerEmailLabel: "अधिकृत सरकारी ईमेल आयडी",
+    authPasswordLabel: "पासवर्ड",
+    authCreateAccountBtn: "नागरिक खाते तयार करा",
+    authSignInBtn: "खात्यात साइन इन करा",
+    authSigningIn: "साइन इन होत आहे...",
+    authAlreadyAccount: "आधीच खाते आहे का?",
+    authNewToPortal: "निवारण पोर्टलवर नवीन आहात?",
+    authCreateAccountLink: "खाते तयार करा",
+    authSignInLink: "साइन इन करा",
+
     // Hero
     heroMinistryBadge: "गृहनिर्माण आणि शहरी व्यवहार मंत्रालय • भारत सरकार",
     heroTitle: "निवारण नागरिक तक्रार निवारण पोर्टल",
@@ -165,18 +300,18 @@ export const translations = {
     heroDesc2: "नागरिक मराठी आणि इतर भारतीय भाषांमध्ये आपल्या नागरी समस्या नोंदवू शकतात. स्वयंचलित प्रणालीद्वारे तक्रारी योग्य महापालिका विभागाकडे वर्ग केल्या जातात.",
     heroBtnSignUp: "नोंदणी / साइन अप",
     heroBtnLogIn: "नागरिक लॉग इन",
-    heroOfficerSignIn: "अधिकारी लॉग इन →",
-    heroLangBadge: "२२ प्रादेशिक भाषा समर्थित",
+    heroOfficerSignIn: "अधिकारी / ॲडमिन लॉग इन →",
+    heroLangBadge: "6 पोर्टल भाषा समर्थित",
     heroPrivacyBadge: "DPDP कायदा २०२३ सुसंगत",
     heroBannerTitle: "डिजिटल इंडिया गव्हर्नन्स",
     heroBannerSubtitle: "नागरिकांना थेट महापालिका अधिकाऱ्यांशी जोडणारी प्रणाली.",
-    
+
     // Stats
     statAccuracy: "विभाग वाटप अचूकता",
     statResolved: "सोडवलेल्या तक्रारी",
     statSlaTime: "सरासरी एसएलए वेळ",
     statDepts: "जोडलेले MoHUA विभाग",
-    
+
     // About
     aboutBadge: "मंत्रालय आढावा",
     aboutHeading: "निवारण पोर्टलबद्दल माहिती",
@@ -190,11 +325,41 @@ export const translations = {
     aboutCardBadge: "माहिती",
     aboutCardTitle: "आधुनिक नागरी शासन आणि एसएलए अंमलबजावणी",
     aboutCardDesc: "निवारण पोर्टल नागरिक आणि महापालिका प्रशासनामधील अंतर कमी करते. तक्रारींचे जलद निवारण सुलभ करते.",
-    
+
     // Pillars
     pillarsHeading: "मुख्य कार्यक्रम आणि स्तंभ",
     pillarsSubheading: "निवारण प्रणाली चालवणारे मुख्य स्तंभ.",
-    
+
+    // Departments & Admin Management
+    deptBadge: "मंत्रालय निर्देशिका",
+    deptHeading: "समर्थित MoHUA विभाग आणि एसएलए",
+    deptSubheading: "पूर्वनिर्धारित सेवा स्तर करार (SLA) लक्ष्यांसह सक्रिय महापालिका विभाग.",
+    deptAdminPanelTitle: "ॲडमिन विभाग व्यवस्थापन",
+    deptAddBtn: "विभाग जोडा",
+    deptEditBtn: "संपादित करा",
+    deptDeleteBtn: "हटवा",
+    deptSlaLabel: "एसएलए",
+    deptHoursUnit: "तास",
+    deptNameLabel: "विभागाचे नाव",
+    deptCategoryLabel: "श्रेणी",
+    deptSlaHoursLabel: "एसएलए लक्ष्य (तास)",
+    deptEmailLabel: "संपर्क ईमेल (पर्यायी)",
+    deptSaveBtn: "बदल जतन करा",
+    deptCreateBtn: "विभाग तयार करा",
+    deptSavingBtn: "जतन होत आहे...",
+    deptCancelBtn: "रद्द करा",
+    deptFormAddTitle: "नवीन विभाग जोडा",
+    deptFormEditTitle: "विभाग संपादित करा",
+    deptConfirmDeleteTitle: "विभाग हटवण्याची पुष्टी करा",
+    deptConfirmDeleteMsg: "तुम्हाला हा विभाग नक्की हटवायचा आहे का? तक्रारी नेमलेले विभाग हटवता येत नाहीत.",
+    deptConfirmDeleteBtn: "विभाग हटवा",
+    deptDeletingBtn: "हटवत आहे...",
+    deptLoading: "विभाग लोड होत आहेत...",
+    deptEmpty: "कोणतेही विभाग आढळले नाहीत.",
+    deptCreateSuccess: "विभाग यशस्वीरित्या तयार केला.",
+    deptUpdateSuccess: "विभाग यशस्वीरित्या अद्यतनित केला.",
+    deptDeleteSuccess: "विभाग यशस्वीरित्या हटवला.",
+
     // Updates
     whatsNew: "नवीन अपडेट्स",
     guidelines: "मंत्रालय मार्गदर्शक तत्त्वे",
@@ -217,7 +382,7 @@ export const translations = {
     selectLang: "மொழியைத் தேர்ந்தெடுக்கவும்",
     portalTitle: "நிவாரண் போர்ட்டல்",
     portalSubtitle: "வீட்டுவசதி மற்றும் நகர்ப்புற விவகாரங்கள் அமைச்சகம்",
-    officerPortal: "அதிகாரி போர்ட்டல்",
+    officerPortal: "அதிகாரி / நிர்வாகி போர்ட்டல்",
     logIn: "உள்நுழை",
     signUp: "பதிவு செய்",
     navHome: "முகப்பு",
@@ -227,7 +392,32 @@ export const translations = {
     navDepts: "துறைகள்",
     navLinks: "முக்கிய இணைப்புகள்",
     searchPlaceholder: "தேடுக...",
-    
+
+    // Auth / Session Banner
+    welcomeLabel: "வரவேற்கிறோம்,",
+    roleCitizen: "பதிவுசெய்யப்பட்ட குடிமகன்",
+    roleOfficer: "துறை அதிகாரி",
+    roleAdmin: "கணினி நிர்வாகி",
+    signOut: "வெளியேறு",
+    authCitizenPortal: "குடிமக்கள் போர்ட்டல்",
+    authOfficerAdminPortal: "அதிகாரி / நிர்வாகி உள்நுழைவு",
+    authCitizenSignIn: "குடிமக்கள் உள்நுழைவு",
+    authCitizenSignUp: "குடிமக்கள் பதிவு",
+    authOfficerSignIn: "அதிகாரப்பூர்வ அதிகாரி / நிர்வாகி போர்ட்டல்",
+    authOfficerSubtitle: "வீட்டுவசதி மற்றும் நகர்ப்புற விவகாரங்கள் அமைச்சக பணியாளர் உள்நுழைவு",
+    authCitizenSubtitle: "உங்கள் நிவாரண் குடிமக்கள் கணக்கை அணுகவும்",
+    authFullName: "முழு பெயர்",
+    authEmailLabel: "மின்னஞ்சல் முகவரி",
+    authOfficerEmailLabel: "அதிகாரப்பூர்வ அரசு மின்னஞ்சல்",
+    authPasswordLabel: "கடவுச்சொல்",
+    authCreateAccountBtn: "குடிமக்கள் கணக்கை உருவாக்கவும்",
+    authSignInBtn: "கணக்கில் உள்நுழையவும்",
+    authSigningIn: "உள்நுழைகிறது...",
+    authAlreadyAccount: "ஏற்கனவே கணக்கு உள்ளதா?",
+    authNewToPortal: "நிவாரண் போர்ட்டலுக்கு புதியவரா?",
+    authCreateAccountLink: "கணக்கை உருவாக்கவும்",
+    authSignInLink: "உள்நுழைக",
+
     // Hero
     heroMinistryBadge: "வீட்டுவசதி மற்றும் நகர்ப்புற விவகாரங்கள் அமைச்சகம் • இந்திய அரசு",
     heroTitle: "நிவாரண் குடிமக்கள் குறை தீர்க்கும் போர்ட்டல்",
@@ -235,18 +425,18 @@ export const translations = {
     heroDesc2: "குடிமக்கள் தமிழ் மற்றும் பிற மொழிகளில் தங்கள் புகார்களைப் பதிவு செய்யலாம். தானியங்கி முறை மூலம் புகார்கள் உரிய நகராட்சி அதிகாரிகளுக்கு அனுப்பப்படுகின்றன.",
     heroBtnSignUp: "கணக்கு தொடங்க",
     heroBtnLogIn: "குடிமக்கள் உள்நுழைவு",
-    heroOfficerSignIn: "அதிகாரி உள்நுழைவு →",
-    heroLangBadge: "22 மொழிகள் ஆதரவு",
+    heroOfficerSignIn: "அதிகாரி / நிர்வாகி உள்நுழைவு →",
+    heroLangBadge: "6 போர்ட்டல் மொழிகள் ஆதரவு",
     heroPrivacyBadge: "DPDP சட்டம் 2023 பாதுகாப்பு",
     heroBannerTitle: "டிஜிட்டல் இந்தியா நிர்வாகம்",
     heroBannerSubtitle: "குடிமக்களை நேரடியாக நகராட்சி அதிகாரிகளுடன் இணைக்கிறது.",
-    
+
     // Stats
     statAccuracy: "துறை ஒதுக்கீட்டுத் துல்லியம்",
     statResolved: "தீர்க்கப்பட்ட புகார்கள்",
     statSlaTime: "சராசரி SLA நேரம்",
     statDepts: "இணைக்கப்பட்ட MoHUA துறைகள்",
-    
+
     // About
     aboutBadge: "அமைச்சகப் பார்வை",
     aboutHeading: "நிவாரண் போர்ட்டல் பற்றி",
@@ -260,11 +450,41 @@ export const translations = {
     aboutCardBadge: "தகவல்",
     aboutCardTitle: "நவீன குடிமக்கள் நிர்வாகக் கட்டமைப்பு",
     aboutCardDesc: "நிவாரண் போர்ட்டல் குடிமக்களுக்கும் நகராட்சி நிர்வாகத்திற்கும் இடையிலான இடைவெளியைக் குறைக்கிறது.",
-    
+
     // Pillars
     pillarsHeading: "முக்கியத் திட்டங்கள் & தூண்கள்",
     pillarsSubheading: "நிவாரண் அமைப்பை இயக்கும் முதன்மைத் தூண்கள்.",
-    
+
+    // Departments & Admin Management
+    deptBadge: "அமைச்சக வழிகாட்டி",
+    deptHeading: "ஆதரிக்கப்படும் MoHUA துறைகள் & SLA",
+    deptSubheading: "வரையறுக்கப்பட்ட சேவை நிலை ஒப்பந்த (SLA) இலக்குகளுடன் நகராட்சி துறைகள்.",
+    deptAdminPanelTitle: "நிர்வாக துறை மேலாண்மை",
+    deptAddBtn: "துறை சேர்",
+    deptEditBtn: "திருத்து",
+    deptDeleteBtn: "நீக்கு",
+    deptSlaLabel: "SLA",
+    deptHoursUnit: "மணி நேரம்",
+    deptNameLabel: "துறையின் பெயர்",
+    deptCategoryLabel: "வகை",
+    deptSlaHoursLabel: "SLA இலக்கு (மணி)",
+    deptEmailLabel: "தொடர்பு மின்னஞ்சல் (விருப்பம்)",
+    deptSaveBtn: "மாற்றங்களைச் சேமி",
+    deptCreateBtn: "துறையை உருவாக்கு",
+    deptSavingBtn: "சேமிக்கிறது...",
+    deptCancelBtn: "ரத்து செய்",
+    deptFormAddTitle: "புதிய துறையைச் சேர்",
+    deptFormEditTitle: "துறையைத் திருத்து",
+    deptConfirmDeleteTitle: "துறை நீக்கத்தை உறுதிப்படுத்துக",
+    deptConfirmDeleteMsg: "இந்தத் துறையை நீக்க விரும்புகிறீர்களா? புகார்கள் ஒதுக்கப்பட்ட துறைகளை நீக்க முடியாது.",
+    deptConfirmDeleteBtn: "துறையை நீக்கு",
+    deptDeletingBtn: "நீக்குகிறது...",
+    deptLoading: "துறைகள் ஏற்றப்படுகின்றன...",
+    deptEmpty: "துறைகள் எதுவும் இல்லை.",
+    deptCreateSuccess: "துறை வெற்றிகரமாக உருவாக்கப்பட்டது.",
+    deptUpdateSuccess: "துறை வெற்றிகரமாக புதுப்பிக்கப்பட்டது.",
+    deptDeleteSuccess: "துறை வெற்றிகரமாக நீக்கப்பட்டது.",
+
     // Updates
     whatsNew: "புதிய செய்திகள்",
     guidelines: "அமைச்சக வழிகாட்டுதல்கள்",
@@ -287,7 +507,7 @@ export const translations = {
     selectLang: "భాషను ఎంచుకోండి",
     portalTitle: "నివారణ్ పోర్టల్",
     portalSubtitle: "గృహనిర్మాణ మరియు పట్టణ వ్యవహారాల మంత్రిత్వ శాఖ",
-    officerPortal: "అధికారుల పోర్టల్",
+    officerPortal: "అధికారుల / అడ్మిన్ పోర్టల్",
     logIn: "లాగిన్ అవ్వండి",
     signUp: "సైన్ అప్ చేయండి",
     navHome: "హోమ్ పేజీ",
@@ -297,7 +517,32 @@ export const translations = {
     navDepts: "శాఖల వివరాలు",
     navLinks: "ఉపయోగకరమైన లింక్‌లు",
     searchPlaceholder: "శోధించండి...",
-    
+
+    // Auth / Session Banner
+    welcomeLabel: "స్వాగతం,",
+    roleCitizen: "నమోదిత పౌరుడు",
+    roleOfficer: "శాఖాధికారి",
+    roleAdmin: "సిస్టమ్ అడ్మినిస్ట్రేటర్",
+    signOut: "సైన్ అవుట్",
+    authCitizenPortal: "పౌరుల పోర్టల్",
+    authOfficerAdminPortal: "అధికారి / అడ్మిన్ లాగిన్",
+    authCitizenSignIn: "పౌరుల లాగిన్",
+    authCitizenSignUp: "పౌరుల నమోదు",
+    authOfficerSignIn: "అధికారిక అధికారి / అడ్మిన్ పోర్టల్",
+    authOfficerSubtitle: "గృహనిర్మాణ మరియు పట్టణ వ్యవహారాల మంత్రిత్వ శాఖ సిబ్బంది లాగిన్",
+    authCitizenSubtitle: "మీ నివారణ్ పౌరుల ఖాతాను యాక్సెస్ చేయండి",
+    authFullName: "పూర్తి పేరు",
+    authEmailLabel: "ఇమెయిల్ చిరునామా",
+    authOfficerEmailLabel: "అధికారిక ప్రభుత్వ ఇమెయిల్ ఐడి",
+    authPasswordLabel: "పాస్‌వర్డ్",
+    authCreateAccountBtn: "పౌరుల ఖాతాను సృష్టించండి",
+    authSignInBtn: "ఖాతాలోకి సైన్ ఇన్ చేయండి",
+    authSigningIn: "సైన్ ఇన్ అవుతోంది...",
+    authAlreadyAccount: "ఇప్పటికే ఖాతా ఉందా?",
+    authNewToPortal: "నివారణ్ పోర్టల్‌కు కొత్తవారా?",
+    authCreateAccountLink: "ఖాతాను సృష్టించండి",
+    authSignInLink: "సైన్ ఇన్ చేయండి",
+
     // Hero
     heroMinistryBadge: "గృహనిర్మాణ మరియు పట్టణ వ్యవహారాల మంత్రిత్వ శాఖ • భారత ప్రభుత్వం",
     heroTitle: "నివారణ్ పౌర ఫిర్యాదుల పరిష్కార పోర్టల్",
@@ -305,18 +550,18 @@ export const translations = {
     heroDesc2: "పౌరులు తెలుగు మరియు ఇతర భారతీయ భాషలలో తమ సమస్యలను నమోదు చేయవచ్చు. స్వయంచాలక వ్యవస్థ ద్వారా ఫిర్యాదులు సంబంధిత పురపాలక అధికారులకు బదిలీ చేయబడతాయి.",
     heroBtnSignUp: "రిజిస్ట్రేషన్ / సైన్ అప్",
     heroBtnLogIn: "పౌరుల లాగిన్",
-    heroOfficerSignIn: "అధికారుల లాగిన్ →",
-    heroLangBadge: "22 ప్రాంతీయ భాషల మద్దతు",
+    heroOfficerSignIn: "అధికారుల / అడ్మిన్ లాగిన్ →",
+    heroLangBadge: "6 పోర్టల్ భాషల మద్దతు",
     heroPrivacyBadge: "DPDP చట్టం 2023 రక్షణ",
     heroBannerTitle: "డిజిటల్ ఇండియా గవర్నెన్స్",
     heroBannerSubtitle: "పౌరులను నేరుగా పురపాలక అధికారులతో అనుసంధానిస్తుంది.",
-    
+
     // Stats
     statAccuracy: "శాఖ కేటాయింపు ఖచ్చితత్వం",
     statResolved: "పరిష్కరించబడిన ఫిర్యాదులు",
     statSlaTime: "సగటు SLA సమయం",
     statDepts: "అనుసంధానించబడిన MoHUA శాఖలు",
-    
+
     // About
     aboutBadge: "మంత్రిత్వ శాఖ సమగ్ర సమాచారం",
     aboutHeading: "నివారణ్ పోర్టల్ గురించి",
@@ -330,11 +575,41 @@ export const translations = {
     aboutCardBadge: "సమాచారం",
     aboutCardTitle: "ఆధునిక పౌర పాలన మరియు SLA అమలు",
     aboutCardDesc: "నివారణ్ పోర్టల్ పౌరులు మరియు మున్సిపల్ యంత్రాంగం మధ్య దూరాన్ని తగ్గిస్తుంది.",
-    
+
     // Pillars
     pillarsHeading: "ముఖ్య కార్యక్రమాలు & స్తంభాలు",
     pillarsSubheading: "నివారణ్ వ్యవస్థను నడిపించే ప్రధాన స్తంభాలు.",
-    
+
+    // Departments & Admin Management
+    deptBadge: "మంత్రిత్వ శాఖ డైరెక్టరీ",
+    deptHeading: "సహాయక MoHUA శాఖలు & SLAలు",
+    deptSubheading: "ముందుగా నిర్వచించిన సర్వీస్ లెవల్ అగ్రిమెంట్ (SLA) లక్ష్యాలతో మున్సిపల్ శాఖలు.",
+    deptAdminPanelTitle: "అడ్మిన్ శాఖల నిర్వహణ",
+    deptAddBtn: "శాఖను జోడించు",
+    deptEditBtn: "సవరించు",
+    deptDeleteBtn: "తొలగించు",
+    deptSlaLabel: "SLA",
+    deptHoursUnit: "గంటలు",
+    deptNameLabel: "శాఖ పేరు",
+    deptCategoryLabel: "వర్గం",
+    deptSlaHoursLabel: "SLA లక్ష్యం (గంటలు)",
+    deptEmailLabel: "సంప్రదింపు ఇమెయిల్ (ఐచ్ఛికం)",
+    deptSaveBtn: "మార్పులను సేవ్ చేయి",
+    deptCreateBtn: "శాఖను సృష్టించు",
+    deptSavingBtn: "సేవ్ అవుతోంది...",
+    deptCancelBtn: "రద్దు చేయి",
+    deptFormAddTitle: "కొత్త శాఖను జోడించండి",
+    deptFormEditTitle: "శాఖను సవరించండి",
+    deptConfirmDeleteTitle: "శాఖ తొలగింపును నిర్ధారించండి",
+    deptConfirmDeleteMsg: "మీరు ఖచ్చితంగా ఈ శాఖను తొలగించాలనుకుంటున్నారా? ఫిర్యాదులు కేటాయించబడిన శాఖలను తొలగించలేరు.",
+    deptConfirmDeleteBtn: "శాఖను తొలగించు",
+    deptDeletingBtn: "తొలగిస్తోంది...",
+    deptLoading: "శాఖలు లోడ్ అవుతున్నాయి...",
+    deptEmpty: "శాఖలు ఏవీ కనుగొనబడలేదు.",
+    deptCreateSuccess: "శాఖ విజయవంతంగా సృష్టించబడింది.",
+    deptUpdateSuccess: "శాఖ విజయవంతంగా నవీకరించబడింది.",
+    deptDeleteSuccess: "శాఖ విజయవంతంగా తొలగించబడింది.",
+
     // Updates
     whatsNew: "తాజా వార్తలు",
     guidelines: "మంత్రిత్వ శాఖ మార్గదర్శకాలు",
@@ -348,5 +623,130 @@ export const translations = {
     footerHelplineTitle: "జాతీయ హెల్ప్‌లైన్",
     footerHelplineSub: "24x7 సేవలు అందుబాటులో ఉన్నాయి",
     footerRights: "© 2026 నివారణ్ పోర్టల్ • భారత ప్రభుత్వం."
+  },
+  kn: {
+    govIndia: "ಭಾರತ ಸರ್ಕಾರ | Government of India",
+    mohuaName: "ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ (MoHUA)",
+    tollFree: "ಟೋಲ್-ಫ್ರೀ: 1800-11-2026",
+    screenReader: "ಸ್ಕ್ರೀನ್ ರೀಡರ್ ಪ್ರವೇಶ",
+    selectLang: "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    portalTitle: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್",
+    portalSubtitle: "ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ (MoHUA)",
+    officerPortal: "ಅಧಿಕಾರಿ / ಅಡ್ಮಿನ್ ಪೋರ್ಟಲ್",
+    logIn: "ಲಾಗ್ ಇನ್",
+    signUp: "ಸೈನ್ ಅಪ್",
+    navHome: "ಮುಖಪುಟ",
+    navAbout: "ಪೋರ್ಟಲ್ ಬಗ್ಗೆ",
+    navPillars: "ಮುಖ್ಯ ಆಧಾರಸ್ತಂಭಗಳು",
+    navWorkflow: "ಆಡಳಿತ ಚೌಕಟ್ಟು",
+    navDepts: "MoHUA ಇಲಾಖೆಗಳು",
+    navLinks: "ಉಪಯುಕ್ತ ಲಿಂಕ್‌ಗಳು",
+    searchPlaceholder: "ಪೋರ್ಟಲ್ ಹುಡುಕಿ...",
+
+    // Auth / Session Banner
+    welcomeLabel: "ಸ್ವಾಗತ,",
+    roleCitizen: "ನೋಂದಾಯಿತ ನಾಗರಿಕ",
+    roleOfficer: "ಇಲಾಖೆ ಅಧಿಕಾರಿ",
+    roleAdmin: "ಸಿಸ್ಟಮ್ ನಿರ್ವಾಹಕ",
+    signOut: "ಸೈನ್ ಔಟ್",
+    authCitizenPortal: "ನಾಗರಿಕ ಪೋರ್ಟಲ್",
+    authOfficerAdminPortal: "ಅಧಿಕಾರಿ / ಅಡ್ಮಿನ್ ಲಾಗ್ ಇನ್",
+    authCitizenSignIn: "ನಾಗರಿಕ ಲಾಗ್ ಇನ್",
+    authCitizenSignUp: "ನಾಗರಿಕ ನೋಂದಣಿ",
+    authOfficerSignIn: "ಅಧಿಕೃತ ಅಧಿಕಾರಿ / ಅಡ್ಮಿನ್ ಪೋರ್ಟಲ್",
+    authOfficerSubtitle: "ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ ಸಿಬ್ಬಂದಿ ಲಾಗ್ ಇನ್",
+    authCitizenSubtitle: "ನಿಮ್ಮ ನಿವಾರಣ್ ನಾಗರಿಕ ಖಾತೆಯನ್ನು ಪ್ರವೇಶಿಸಿ",
+    authFullName: "ಪೂರ್ಣ ಹೆಸರು",
+    authEmailLabel: "ಇಮೇಲ್ ವಿಳಾಸ",
+    authOfficerEmailLabel: "ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಇಮೇಲ್ ಐಡಿ",
+    authPasswordLabel: "ಪಾಸ್‌ವರ್ಡ್",
+    authCreateAccountBtn: "ನಾಗರಿಕ ಖಾತೆ ರಚಿಸಿ",
+    authSignInBtn: "ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    authSigningIn: "ಸೈನ್ ಇನ್ ಆಗುತ್ತಿದೆ...",
+    authAlreadyAccount: "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?",
+    authNewToPortal: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್‌ಗೆ ಹೊಸಬರೇ?",
+    authCreateAccountLink: "ಖಾತೆ ರಚಿಸಿ",
+    authSignInLink: "ಸೈನ್ ಇನ್ ಮಾಡಿ",
+
+    // Hero
+    heroMinistryBadge: "ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ • ಭಾರತ ಸರ್ಕಾರ",
+    heroTitle: "ನಿವಾರಣ್ ನಾಗರಿಕ ಕುಂದುಕೊರತೆ ಪರಿಹಾರ ಪೋರ್ಟಲ್",
+    heroDesc1: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್ ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯಕ್ಕಾಗಿ (MoHUA) ಸ್ಥಾಪಿಸಲಾದ ಅಧಿಕೃತ ನಾಗರಿಕ ಕುಂದುಕೊರತೆ ಮತ್ತು SLA ನಿರ್ವಹಣಾ ವೇದಿಕೆಯಾಗಿದೆ.",
+    heroDesc2: "ನಾಗರಿಕರು ಕನ್ನಡ ಮತ್ತು ಇತರ ಭಾರತೀಯ ಭಾಷೆಗಳಲ್ಲಿ ತಮ್ಮ ನಾಗರಿಕ ಸಮಸ್ಯೆಗಳನ್ನು ಸಲ್ಲಿಸಬಹುದು. ಸ್ವಯಂಚಾಲಿತ ವ್ಯವಸ್ಥೆಯ ಮೂಲಕ ದೂರುಗಳನ್ನು ಸಂಬಂಧಪಟ್ಟ ನಗರಪಾಲಿಕೆ ಇಲಾಖೆಗಳಿಗೆ ರವಾನಿಸಲಾಗುತ್ತದೆ.",
+    heroBtnSignUp: "ನೋಂದಣಿ / ಸೈನ್ ಅಪ್",
+    heroBtnLogIn: "ನಾಗರಿಕ ಲಾಗ್ ಇನ್",
+    heroOfficerSignIn: "ಅಧಿಕಾರಿ / ಅಡ್ಮಿನ್ ಲಾಗ್ ಇನ್ →",
+    heroLangBadge: "6 ಪೋರ್ಟಲ್ ಭಾಷೆಗಳ ಬೆಂಬಲ",
+    heroPrivacyBadge: "DPDP ಕಾಯ್ದೆ 2023 ಅನುಸರಣೆ",
+    heroBannerTitle: "ಡಿಜಿಟಲ್ ಇಂಡಿಯಾ ಆಡಳಿತ ಚೌಕಟ್ಟು",
+    heroBannerSubtitle: "ಭಾರತದಾದ್ಯಂತ ನಾಗರಿಕರನ್ನು ನೇರವಾಗಿ ನಗರಪಾಲಿಕೆ ಅಧಿಕಾರಿಗಳೊಂದಿಗೆ ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+
+    // Stats
+    statAccuracy: "ಇಲಾಖೆ ಹಂಚಿಕೆ ನಿಖರತೆ",
+    statResolved: "ಪರಿಹರಿಸಲಾದ ದೂರುಗಳು",
+    statSlaTime: "ಸರಾಸರಿ SLA ಪ್ರತಿಕ್ರಿಯೆ ಸಮಯ",
+    statDepts: "ಸಂಪರ್ಕಿತ MoHUA ಇಲಾಖೆಗಳು",
+
+    // About
+    aboutBadge: "ಸಚಿವಾಲಯದ ಅವಲೋಕನ",
+    aboutHeading: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್ ಬಗ್ಗೆ",
+    aboutSubheading: "ನಾಗರಿಕರಿಗೆ ಪಾರದರ್ಶಕ ಮತ್ತು ಜವಾಬ್ದಾರಿಯುತ ಕುಂದುಕೊರತೆ ಪರಿಹಾರವನ್ನು ಒದಗಿಸಲು ಸ್ಥಾಪಿಸಲಾಗಿದೆ.",
+    aboutSidebarTitle: "ಸಾಮಾನ್ಯ ಮಾಹಿತಿ",
+    aboutSidebarItem1: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್ ಪರಿಚಯ",
+    aboutSidebarItem2: "MoHUA ಇಲಾಖೆಗಳ ಕೈಪಿಡಿ",
+    aboutSidebarItem3: "ಕುಂದುಕೊರತೆ ಪರಿಹಾರ ಸನ್ನದು",
+    aboutSidebarItem4: "ಸಮಸ್ಯೆ ಕ್ಲಸ್ಟರಿಂಗ್ ಎಂಜಿನ್",
+    aboutSidebarItem5: "ನಾಗರಿಕ ಗೌಪ್ಯತೆ ಮತ್ತು ಹಕ್ಕುಗಳು",
+    aboutCardBadge: "ಪೋರ್ಟಲ್ ಬಗ್ಗೆ",
+    aboutCardTitle: "ಆಧುನಿಕ ನಾಗರಿಕ ಆಡಳಿತ ಮತ್ತು SLA ಜಾರಿ ಚೌಕಟ್ಟು",
+    aboutCardDesc: "ನಿವಾರಣ್ ಪೋರ್ಟಲ್ ನಾಗರಿಕರು ಮತ್ತು ನಗರಪಾಲಿಕೆ ಅಧಿಕಾರಿಗಳ ನಡುವಿನ ಅಂತರವನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ. ದೂರುಗಳ ತ್ವರಿತ ಪರಿಹಾರವನ್ನು ಸುಗಮಗೊಳಿಸುತ್ತದೆ.",
+
+    // Pillars
+    pillarsHeading: "ಮುಖ್ಯ ವೇದಿಕೆ ಕಾರ್ಯಕ್ರಮಗಳು ಮತ್ತು ಆಧಾರಸ್ತಂಭಗಳು",
+    pillarsSubheading: "ನಿವಾರಣ್ ನಾಗರಿಕ ಕುಂದುಕೊರತೆ ವ್ಯವಸ್ಥೆಯನ್ನು ನಡೆಸುವ ಪ್ರಮುಖ ಚೌಕಟ್ಟುಗಳು.",
+
+    // Departments & Admin Management
+    deptBadge: "ಸಚಿವಾಲಯದ ಕೈಪಿಡಿ",
+    deptHeading: "ಬೆಂಬಲಿತ MoHUA ಇಲಾಖೆಗಳು ಮತ್ತು SLAಗಳು",
+    deptSubheading: "ಪೂರ್ವನಿರ್ಧರಿತ ಸೇವಾ ಮಟ್ಟದ ಒಪ್ಪಂದ (SLA) ಗುರಿಗಳೊಂದಿಗೆ ಸಕ್ರಿಯ ನಗರಪಾಲಿಕೆ ಇಲಾಖೆಗಳು.",
+    deptAdminPanelTitle: "ಅಡ್ಮಿನ್ ಇಲಾಖೆ ನಿರ್ವಹಣೆ",
+    deptAddBtn: "ಇಲಾಖೆ ಸೇರಿಸಿ",
+    deptEditBtn: "ತಿದ್ದುಪಡಿ",
+    deptDeleteBtn: "ಅಳಿಸಿ",
+    deptSlaLabel: "SLA",
+    deptHoursUnit: "ಗಂಟೆಗಳು",
+    deptNameLabel: "ಇಲಾಖೆಯ ಹೆಸರು",
+    deptCategoryLabel: "ವರ್ಗ",
+    deptSlaHoursLabel: "SLA ಗುರಿ (ಗಂಟೆಗಳು)",
+    deptEmailLabel: "ಸಂಪರ್ಕ ಇಮೇಲ್ (ಐಚ್ಛಿಕ)",
+    deptSaveBtn: "ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ",
+    deptCreateBtn: "ಇಲಾಖೆ ರಚಿಸಿ",
+    deptSavingBtn: "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    deptCancelBtn: "ರದ್ದುಮಾಡಿ",
+    deptFormAddTitle: "ಹೊಸ ಇಲಾಖೆ ಸೇರಿಸಿ",
+    deptFormEditTitle: "ಇಲಾಖೆಯನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಿ",
+    deptConfirmDeleteTitle: "ಇಲಾಖೆ ಅಳಿಸುವಿಕೆಯನ್ನು ದೃಢೀಕರಿಸಿ",
+    deptConfirmDeleteMsg: "ನೀವು ಖಚಿತವಾಗಿ ಈ ಇಲಾಖೆಯನ್ನು ಅಳಿಸಲು ಬಯಸುವಿರಾ? ದೂರುಗಳನ್ನು ನಿಯೋಜಿಸಲಾದ ಇಲಾಖೆಗಳನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    deptConfirmDeleteBtn: "ಇಲಾಖೆ ಅಳಿಸಿ",
+    deptDeletingBtn: "ಅಳಿಸಲಾಗುತ್ತಿದೆ...",
+    deptLoading: "ಇಲಾಖೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+    deptEmpty: "ಯಾವುದೇ ಇಲಾಖೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
+    deptCreateSuccess: "ಇಲಾಖೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ.",
+    deptUpdateSuccess: "ಇಲಾಖೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ.",
+    deptDeleteSuccess: "ಇಲಾಖೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಅಳಿಸಲಾಗಿದೆ.",
+
+    // Updates
+    whatsNew: "ಹೊಸ ಸುದ್ದಿಗಳು",
+    guidelines: "ಸಚಿವಾಲಯದ ಮಾರ್ಗಸೂಚಿಗಳು",
+    portalAccess: "ಪೋರ್ಟಲ್ ಪ್ರವೇಶ",
+
+    // Footer
+    footerGovInit: "ಭಾರತ ಸರ್ಕಾರದ ಉಪಕ್ರಮ",
+    footerDesc: "ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯದ (MoHUA) ಅಧಿಕೃತ ನಾಗರಿಕ ಕುಂದುಕೊರತೆ ಪರಿಹಾರ ಪೋರ್ಟಲ್.",
+    footerAddress: "ನಿರ್ಮಾಣ್ ಭವನ, ನವದೆಹಲಿ - 110011",
+    footerHours: "ಸಮಯ: ಬೆಳಿಗ್ಗೆ 9:00 - ಸಂಜೆ 5:30 (ಸೋಮ-ಶುಕ್ರ)",
+    footerHelplineTitle: "ರಾಷ್ಟ್ರೀಯ ಸಹಾಯವಾಣಿ",
+    footerHelplineSub: "ಪ್ರಾದೇಶಿಕ ಭಾರತೀಯ ಭಾಷೆಗಳಲ್ಲಿ 24x7 ಲಭ್ಯವಿದೆ",
+    footerRights: "© 2026 ನಿವಾರಣ್ ಪೋರ್ಟಲ್ • ವಸತಿ ಮತ್ತು ನಗರ ವ್ಯವಹಾರಗಳ ಸಚಿವಾಲಯ, ಭಾರತ ಸರ್ಕಾರ. ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ."
   }
 };

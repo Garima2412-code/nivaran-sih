@@ -20,7 +20,8 @@ export default function Header({ onOpenAuth, currentLang, setCurrentLang, fontSi
     { code: 'hi', label: 'हिंदी (Hindi)' },
     { code: 'mr', label: 'मराठी (Marathi)' },
     { code: 'ta', label: 'தமிழ் (Tamil)' },
-    { code: 'te', label: 'తెలుగు (Telugu)' }
+    { code: 'te', label: 'తెలుగు (Telugu)' },
+    { code: 'kn', label: 'ಕನ್ನಡ (Kannada)' }
   ];
 
   return (
