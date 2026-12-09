@@ -4,11 +4,13 @@ import { ArrowRight } from 'lucide-react';
 import Button from '../common/Button';
 import { Reveal } from '../common/Reveal';
 import { useAuth } from '../../hooks/useAuth';
-import { useTranslation } from '../../utils/i18n';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function FinalCtaSection() {
   const { isAuthenticated, user } = useAuth();
-  const { t } = useTranslation();
+  const { copy, t } = useLanguage();
+
+  const cta = copy?.finalCta || copy?.landing?.finalCta || {};
 
   const primaryPath = isAuthenticated
     ? user?.role === 'citizen'
@@ -23,24 +25,29 @@ export default function FinalCtaSection() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#E8E3D9]/80">
-                {t.finalCta.eyebrow}
+                {cta.eyebrow || t('landing.finalCta.eyebrow')}
               </p>
+
               <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[2.65rem] leading-tight text-[#FFFFFF]">
-                {t.finalCta.heading}
+                {cta.heading || cta.headline || t('landing.finalCta.headline')}
               </h2>
             </div>
+
             <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
               <Link to={primaryPath}>
                 <Button variant="secondary" size="lg">
                   <span>
-                    {isAuthenticated ? t.finalCta.goToWorkspace : t.finalCta.createAccount}
+                    {isAuthenticated
+                      ? cta.goToWorkspace || t('landing.finalCta.goToWorkspace')
+                      : cta.createAccount || t('landing.finalCta.createAccount')}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
+
               <Link to="/track">
                 <Button variant="outlineLight" size="lg">
-                  {t.finalCta.trackGrievance}
+                  {cta.trackGrievance || t('landing.finalCta.trackGrievance')}
                 </Button>
               </Link>
             </div>

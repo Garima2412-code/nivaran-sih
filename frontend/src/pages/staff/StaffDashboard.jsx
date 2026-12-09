@@ -14,27 +14,28 @@ import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/c
 import { LoadingState } from '../../components/common/LoadingState';
 import { HorizontalBarList, SegmentedDistribution } from '../../components/charts/EditorialCharts';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../context/LanguageContext';
 import { getAllGrievances } from '../../services/grievanceService';
 import { getAtRiskGrievances, recalculateSlaRisk } from '../../services/slaService';
 import { extractApiError } from '../../services/api';
 import { formatDate, normalizePriority } from '../../utils/grievanceHelpers';
-import { useTranslation } from '../../utils/i18n';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function StaffDashboard() {
   const { user, isAdmin } = useAuth();
-  const { language, t, formatMessage } = useTranslation();
+  const { language, t } = useLanguage();
   const [grievances, setGrievances] = useState([]);
   const [atRiskData, setAtRiskData] = useState({ threshold: 0.7, count: 0, grievances: [] });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
   const [recalculating, setRecalculating] = useState(false);
   const [recalcStats, setRecalcStats] = useState(null);
 
   const loadDashboard = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
-    setError(null);
+    setError('');
     try {
       const [allList, slaRes] = await Promise.all([
         getAllGrievances(),
@@ -43,7 +44,7 @@ export default function StaffDashboard() {
       setGrievances(Array.isArray(allList) ? allList : []);
       setAtRiskData(slaRes || { threshold: 0.7, count: 0, grievances: [] });
     } catch (err) {
-      setError({ message: extractApiError(err, '') });
+      setError(extractApiError(err, 'Unable to load command center data.'));
     } finally {
       setLoading(false);
     }
@@ -56,10 +57,10 @@ export default function StaffDashboard() {
         if (!active) return;
         setGrievances(Array.isArray(allList) ? allList : []);
         setAtRiskData(slaRes || { threshold: 0.7, count: 0, grievances: [] });
-        setError(null);
+        setError('');
       })
       .catch((err) => {
-        if (active) setError({ message: extractApiError(err, '') });
+        if (active) setError(extractApiError(err, 'Unable to load command center data.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -81,7 +82,7 @@ export default function StaffDashboard() {
       });
       await loadDashboard();
     } catch (err) {
-      setError({ message: extractApiError(err, '') });
+      setError(extractApiError(err, 'Failed to recalculate SLA risk.'));
     } finally {
       setRecalculating(false);
     }
@@ -100,25 +101,27 @@ export default function StaffDashboard() {
 
   const departmentBreakdown = useMemo(() => {
     const counts = new Map();
+    const fallbackName = t('common.unassignedPending');
     grievances.forEach((g) => {
-      const name = g.department?.name || t.staffDashboard.unassignedPending;
+      const name = g.department?.name || fallbackName;
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#713B3B]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances, t.staffDashboard.unassignedPending]);
+  }, [grievances, t]);
 
   const categoryBreakdown = useMemo(() => {
     const counts = new Map();
+    const fallbackCat = t('common.uncategorized');
     grievances.forEach((g) => {
-      const cat = g.category || t.common.uncategorized;
+      const cat = g.category || fallbackCat;
       counts.set(cat, (counts.get(cat) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#B56E55]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances, t.common.uncategorized]);
+  }, [grievances, t]);
 
   const prioritySegments = useMemo(() => {
     let high = 0;
@@ -131,11 +134,11 @@ export default function StaffDashboard() {
       else medium += 1;
     });
     return [
-      { label: t.common.priorities.High, count: high, color: '#713B3B' },
-      { label: t.common.priorities.Medium, count: medium, color: '#A68B59' },
-      { label: t.common.priorities.Low, count: low, color: '#3B5E4C' },
+      { key: 'High', label: t('common.priority.High'), count: high, color: '#713B3B' },
+      { key: 'Medium', label: t('common.priority.Medium'), count: medium, color: '#A68B59' },
+      { key: 'Low', label: t('common.priority.Low'), count: low, color: '#3B5E4C' },
     ];
-  }, [grievances, t.common.priorities]);
+  }, [grievances, t]);
 
   const duplicateClusters = useMemo(() => {
     return grievances.filter(
@@ -144,7 +147,8 @@ export default function StaffDashboard() {
   }, [grievances]);
 
   const recentActivity = grievances.slice(0, 6);
-  const roleLabel = t.common.roles[user?.role] || user?.role;
+  const translatedError = translateApiError(error, language);
+  const roleLabel = user?.role ? t(`common.roles.${user.role}`) : '';
   const thresholdPct = Math.round((atRiskData.threshold || 0.7) * 100);
 
   return (
@@ -153,16 +157,13 @@ export default function StaffDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            {isAdmin ? t.staffDashboard.adminEyebrow : t.staffDashboard.officerEyebrow}
+            {isAdmin ? t('staff.dashboard.adminEyebrow') : t('staff.dashboard.officerEyebrow')}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            {t.staffDashboard.heading}
+            {t('staff.dashboard.heading')}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            {formatMessage(t.staffDashboard.signedInDesc, {
-              name: user?.name || '',
-              role: roleLabel || '',
-            })}
+            {t('staff.dashboard.subtitle', { name: user?.name || '', role: roleLabel })}
           </p>
         </div>
 
@@ -176,13 +177,15 @@ export default function StaffDashboard() {
             >
               <RefreshCw className={`w-3.5 h-3.5 ${recalculating ? 'animate-spin' : ''}`} />
               <span>
-                {recalculating ? t.staffDashboard.recalculating : t.staffDashboard.recalcBtn}
+                {recalculating
+                  ? t('staff.dashboard.recalculatingBtn')
+                  : t('staff.dashboard.recalcBtn')}
               </span>
             </Button>
           )}
           <Link to="/staff/grievances">
             <Button variant="primary" size="sm">
-              <span>{t.staffDashboard.manageQueue}</span>
+              <span>{t('staff.dashboard.manageQueueBtn')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </Link>
@@ -192,29 +195,29 @@ export default function StaffDashboard() {
       {recalcStats && (
         <div className="border border-[#B6D0BF] bg-[#E2ECE5]/55 px-4 py-3 text-sm text-[#2B533F] flex items-center gap-2.5">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{formatMessage(t.staffDashboard.recalcResult, recalcStats)}</span>
+          <span>{t('staff.dashboard.recalcSummary', recalcStats)}</span>
         </div>
       )}
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error.message || t.staffDashboard.loadError}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label={t.staffDashboard.loadingLabel} rows={5} />
+        <LoadingState label={t('staff.dashboard.loading')} rows={5} />
       ) : (
         <>
           {/* 5-Metric Typographic Ledger */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-y border-[#D6CFC2] bg-[#FAF8F4] divide-y lg:divide-y-0 lg:divide-x divide-[#D6CFC2]">
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                {t.staffDashboard.totalGrievances}
+                {t('staff.dashboard.statTotal')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#242725] tabular-nums mt-2">
                 {metrics.total}
@@ -222,7 +225,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                {t.staffDashboard.pending}
+                {t('staff.dashboard.statPending')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#A68B59] tabular-nums mt-2">
                 {metrics.pending}
@@ -230,7 +233,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                {t.staffDashboard.inProgress}
+                {t('staff.dashboard.statInProgress')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#B56E55] tabular-nums mt-2">
                 {metrics.inProgress}
@@ -238,7 +241,7 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#585751] font-semibold">
-                {t.staffDashboard.resolved}
+                {t('staff.dashboard.statResolved')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#2E5945] tabular-nums mt-2">
                 {metrics.resolved}
@@ -246,13 +249,13 @@ export default function StaffDashboard() {
             </div>
             <div className="p-5 col-span-2 sm:col-span-1">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#713B3B] font-semibold">
-                {t.staffDashboard.overdueSla}
+                {t('staff.dashboard.statOverdue')}
               </p>
               <p className="font-heading text-3xl font-semibold text-[#713B3B] tabular-nums mt-2">
                 {metrics.overdue}
               </p>
               <p className="text-[11px] text-[#585751] mt-0.5">
-                {formatMessage(t.staffDashboard.aboveRisk, {
+                {t('staff.dashboard.aboveRiskCount', {
                   count: atRiskData.count,
                   pct: thresholdPct,
                 })}
@@ -264,20 +267,20 @@ export default function StaffDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-6">
               <HorizontalBarList
-                title={t.staffDashboard.byDepartmentTitle}
-                subtitle={t.staffDashboard.byDepartmentSub}
+                title={t('staff.dashboard.deptChartTitle')}
+                subtitle={t('staff.dashboard.deptChartSubtitle')}
                 items={departmentBreakdown}
               />
             </div>
             <div className="lg:col-span-6 space-y-6">
               <HorizontalBarList
-                title={t.staffDashboard.byCategoryTitle}
-                subtitle={t.staffDashboard.byCategorySub}
+                title={t('staff.dashboard.catChartTitle')}
+                subtitle={t('staff.dashboard.catChartSubtitle')}
                 items={categoryBreakdown}
               />
               <SegmentedDistribution
-                title={t.staffDashboard.priorityDistTitle}
-                subtitle={t.staffDashboard.priorityDistSub}
+                title={t('staff.dashboard.priorityChartTitle')}
+                subtitle={t('staff.dashboard.priorityChartSubtitle')}
                 segments={prioritySegments}
                 total={metrics.total}
               />
@@ -292,27 +295,27 @@ export default function StaffDashboard() {
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-[#713B3B]" />
                   <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                    {t.staffDashboard.approachingSlaTitle}
+                    {t('staff.dashboard.slaQueueHeading')}
                   </h2>
                 </div>
                 <span className="text-xs font-mono text-[#585751]">
-                  {formatMessage(t.staffDashboard.thresholdLabel, { pct: thresholdPct })}
+                  {t('staff.dashboard.slaThreshold', { pct: thresholdPct })}
                 </span>
               </div>
 
               {atRiskData.grievances.length === 0 ? (
                 <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 text-sm text-[#585751]">
-                  {formatMessage(t.staffDashboard.noAtRisk, { pct: thresholdPct })}
+                  {t('staff.dashboard.slaEmpty', { pct: thresholdPct })}
                 </div>
               ) : (
                 <div className="overflow-x-auto border border-[#D6CFC2] bg-[#FAF8F4]">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colRef}</th>
-                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colIssueDept}</th>
-                        <th className="py-3 px-4 font-semibold">{t.staffDashboard.colSlaRisk}</th>
-                        <th className="py-3 px-4 font-semibold text-right">{t.staffDashboard.colAction}</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colReference')}</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colIssueDept')}</th>
+                        <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colSlaRisk')}</th>
+                        <th className="py-3 px-4 font-semibold text-right">{t('staff.dashboard.colAction')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E8E3D9]">
@@ -324,8 +327,10 @@ export default function StaffDashboard() {
                           <td className="py-3.5 px-4">
                             <p className="font-medium text-[#242725]">{g.title}</p>
                             <p className="text-xs text-[#585751]">
-                              {g.department?.name || t.staffDashboard.unassignedPending} ·{' '}
-                              {t.staffDashboard.slaHoursPrefix} {g.department?.slaHours || 72}h
+                              {g.department?.name || t('common.unassigned')} ·{' '}
+                              {t('staff.dashboard.slaHoursLabel', {
+                                hours: g.department?.slaHours || 72,
+                              })}
                             </p>
                           </td>
                           <td className="py-3.5 px-4">
@@ -336,7 +341,7 @@ export default function StaffDashboard() {
                               to={`/staff/grievances/${g._id}`}
                               className="text-xs font-semibold text-[#713B3B] hover:underline"
                             >
-                              {t.staffDashboard.openLink}
+                              {t('staff.dashboard.openLink')}
                             </Link>
                           </td>
                         </tr>
@@ -352,14 +357,14 @@ export default function StaffDashboard() {
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#713B3B]" />
                 <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                  {t.staffDashboard.duplicateClustersTitle} ({duplicateClusters.length})
+                  {t('staff.dashboard.duplicatesHeading', { count: duplicateClusters.length })}
                 </h2>
               </div>
 
               <div className="border border-[#D6CFC2] bg-[#FAF8F4] divide-y divide-[#E8E3D9]">
                 {duplicateClusters.length === 0 ? (
                   <p className="p-5 text-sm text-[#585751]">
-                    {t.staffDashboard.noDuplicates}
+                    {t('staff.dashboard.duplicatesEmpty')}
                   </p>
                 ) : (
                   duplicateClusters.slice(0, 5).map((g) => (
@@ -373,16 +378,21 @@ export default function StaffDashboard() {
                           {g.grievanceId}
                         </span>
                         <span className="text-[11px] font-mono px-2 py-0.5 bg-[#E8E3D9] text-[#242725]">
-                          {g.duplicateOf.length}{' '}
                           {g.duplicateOf.length === 1
-                            ? t.staffDashboard.linkedReportsSingular
-                            : t.staffDashboard.linkedReportsPlural}
+                            ? t('staff.dashboard.linkedReportSingular', {
+                                count: g.duplicateOf.length,
+                              })
+                            : t('staff.dashboard.linkedReportPlural', {
+                                count: g.duplicateOf.length,
+                              })}
                         </span>
                       </div>
                       <p className="text-sm font-medium text-[#242725]">{g.title}</p>
                       <p className="text-xs text-[#585751]">
-                        {g.location?.address || g.category} · {t.staffDashboard.reportedBy}{' '}
-                        {g.citizen?.name || t.staffGrievances.citizenFallback}
+                        {g.location?.address || g.category} ·{' '}
+                        {t('staff.dashboard.reportedBy', {
+                          name: g.citizen?.name || t('common.citizenFallback'),
+                        })}
                       </p>
                     </Link>
                   ))
@@ -395,13 +405,13 @@ export default function StaffDashboard() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-lg font-semibold text-[#242725]">
-                {t.staffDashboard.recentActivityTitle}
+                {t('staff.dashboard.recentHeading')}
               </h2>
               <Link
                 to="/staff/grievances"
                 className="text-xs font-semibold text-[#713B3B] hover:underline inline-flex items-center gap-1"
               >
-                <span>{t.staffDashboard.openFullQueue}</span>
+                <span>{t('staff.dashboard.openFullQueue')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -410,12 +420,12 @@ export default function StaffDashboard() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colRef}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colTitleCitizen}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colDepartment}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colPriority}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDashboard.colStatus}</th>
-                    <th className="py-3 px-4 font-semibold text-right">{t.staffDashboard.colDate}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colReference')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colTitleCitizen')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colDepartment')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colPriority')}</th>
+                    <th className="py-3 px-4 font-semibold">{t('staff.dashboard.colStatus')}</th>
+                    <th className="py-3 px-4 font-semibold text-right">{t('staff.dashboard.colDate')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E8E3D9]">
@@ -434,11 +444,11 @@ export default function StaffDashboard() {
                           {g.title}
                         </Link>
                         <span className="text-xs text-[#585751]">
-                          {g.citizen?.name || t.staffGrievances.citizenFallback}
+                          {g.citizen?.name || t('common.citizenFallback')}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-[#585751]">
-                        {g.department?.name || t.common.pendingRouting}
+                        {g.department?.name || t('common.pendingRouting')}
                       </td>
                       <td className="py-3.5 px-4">
                         <PriorityBadge priority={g.priority} />

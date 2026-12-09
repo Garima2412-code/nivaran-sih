@@ -1,4 +1,4 @@
-import { formatMessage, getCopy, getIntlLocale } from './i18n';
+import { formatMessage, getCopy, getIntlLocale, translate } from './i18n';
 
 export const GRIEVANCE_LIFECYCLE = [
   {
@@ -143,13 +143,19 @@ export function getPlainStatusExplanation(
   const t = getCopy(lang);
   const stages = getLifecycleStages(lang);
   const stage = stages.find((item) => item.key === status);
-  const base = stage ? stage.plainExplanation : t.common.plainStatusDefault;
+  const base = stage
+    ? translate(lang, `common.lifecycle.${status}.explanation`) !== `common.lifecycle.${status}.explanation`
+      ? translate(lang, `common.lifecycle.${status}.explanation`)
+      : stage.plainExplanation
+    : t.common.plainStatusDefault;
+
   const deptText = departmentName
-    ? ` ${t.common.plainStatusAssignedUnit} ${departmentName}.`
+    ? ` ${translate(lang, 'common.plainStatus.assignedUnit', { department: departmentName })}.`
     : '';
   const noteText = resolutionNote
-    ? ` ${t.common.plainStatusOfficerNote} "${resolutionNote}"`
+    ? ` ${translate(lang, 'common.plainStatus.officerNote', { note: resolutionNote })}`
     : '';
+
   return `${base}${deptText}${noteText}`;
 }
 
@@ -236,7 +242,7 @@ export function deriveNotificationsFromGrievances(grievances = [], lang = 'en') 
   const events = [];
 
   for (const g of grievances) {
-    const deptName = g.department?.name || t.common.assignedDepartmentFallback;
+    const deptName = g.department?.name || fallbackDept;
     const history =
       Array.isArray(g.statusHistory) && g.statusHistory.length > 0
         ? g.statusHistory
@@ -275,9 +281,13 @@ export function deriveNotificationsFromGrievances(grievances = [], lang = 'en') 
         status: g.status,
         department: deptName,
         timestamp: g.updatedAt || g.createdAt,
-        message: formatMessage(t.common.slaEscalationNotice, {
-          pct: Math.round(g.slaRiskScore * 100),
-        }),
+        message: (() => {
+          const pct = Math.round(g.slaRiskScore * 100);
+          const translated = translate(lang, 'citizen.notifications.slaAlertMessage', { pct });
+          return translated === 'citizen.notifications.slaAlertMessage'
+            ? formatMessage(t.common.slaEscalationNotice, { pct })
+            : translated;
+        })(),
         type: 'sla',
       });
     }

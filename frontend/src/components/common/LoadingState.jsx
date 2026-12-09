@@ -1,10 +1,16 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useTranslation } from '../../utils/i18n';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function LoadingState({ label, rows = 4 }) {
-  const { t } = useTranslation();
-  const displayLabel = label || t.common.loading;
+  const { t, copy } = useLanguage();
+
+  const displayLabel =
+    label ??
+    copy?.common?.loadingRecords ??
+    copy?.common?.loading ??
+    t('common.loadingRecords');
+
   return (
     <div className="space-y-4 py-6" role="status" aria-live="polite">
       <div className="flex items-center gap-3 text-sm text-[#585751]">
@@ -15,9 +21,13 @@ export function LoadingState({ label, rows = 4 }) {
         />
         <span>{displayLabel}</span>
       </div>
+
       <div className="border-t border-[#D6CFC2] divide-y divide-[#E8E3D9]">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="py-4 flex items-center justify-between gap-4 animate-pulse">
+          <div
+            key={i}
+            className="py-4 flex items-center justify-between gap-4 animate-pulse"
+          >
             <div className="space-y-2 flex-1">
               <div className="h-3.5 bg-[#E8E3D9] w-1/3" />
               <div className="h-3 bg-[#E8E3D9]/70 w-2/3" />

@@ -1,19 +1,50 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
-const SUPPORTED_LANGUAGES = ['en', 'hi', 'mr', 'ta', 'te'];
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
+  normalizeLanguage,
+  translate,
+  getCopy,
+} from '../utils/i18n';
+
 const STORAGE_KEY = 'jansahayai-language';
 
 const LanguageContext = createContext(null);
 
+function readStoredLanguage() {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return stored ? normalizeLanguage(stored) : DEFAULT_LANGUAGE;
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
+}
+
+function writeStoredLanguage(lang) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage quota and privacy-mode errors.
+  }
+}
+
 export function LanguageProvider({ children }) {
-  const [language, setLanguage] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return SUPPORTED_LANGUAGES.includes(saved) ? saved : 'en';
-    } catch {
-      return 'en';
-    }
-  });
+  const [language, setLanguage] = useState(readStoredLanguage);
+
+  const changeLanguage = useCallback((lang) => {
+    const normalized = normalizeLanguage(lang);
+
+    setLanguage(normalized);
+    writeStoredLanguage(normalized);
+  }, []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -21,18 +52,45 @@ export function LanguageProvider({ children }) {
     }
   }, [language]);
 
-  const changeLanguage = (lang) => {
-    const next = SUPPORTED_LANGUAGES.includes(lang) ? lang : 'en';
-    setLanguage(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-  };
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key === STORAGE_KEY) {
+        setLanguage(
+          normalizeLanguage(event.newValue || DEFAULT_LANGUAGE)
+        );
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
+
+  const t = useCallback(
+    (key, params = null) => translate(language, key, params),
+    [language]
+  );
+
+  const copy = useMemo(
+    () => getCopy(language),
+    [language]
+  );
+
+  const value = useMemo(
+    () => ({
+      language,
+      changeLanguage,
+      t,
+      copy,
+      languages: LANGUAGES,
+    }),
+    [language, changeLanguage, t, copy]
+  );
 
   return (
-    <LanguageContext.Provider value={{ language, changeLanguage }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );

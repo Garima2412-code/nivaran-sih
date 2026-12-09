@@ -1,8 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Check, Clock } from 'lucide-react';
-import { getLifecycleStages, formatDateTime } from '../../utils/grievanceHelpers';
-import { useTranslation } from '../../utils/i18n';
+import {
+  getLifecycleStages,
+  formatDateTime,
+} from '../../utils/grievanceHelpers';
+import { useLanguage } from '../../context/LanguageContext';
 import { EDITORIAL_EASE } from '../../utils/motion';
 
 export default function Timeline({
@@ -10,19 +13,27 @@ export default function Timeline({
   statusHistory = [],
   orientation = 'vertical',
 }) {
-  const { language, t } = useTranslation();
+  const { language, t, copy } = useLanguage();
+
   const stages = getLifecycleStages(language);
+
   const currentIdx = Math.max(
     0,
-    stages.findIndex((s) => s.key === currentStatus)
+    stages.findIndex((stage) => stage.key === currentStatus)
   );
 
   const historyMap = new Map();
+
   if (Array.isArray(statusHistory)) {
     statusHistory.forEach((item) => {
       historyMap.set(item.status, item.changedAt);
     });
   }
+
+  const currentStageLabel =
+    copy?.detail?.currentStage ??
+    copy?.common?.currentStage ??
+    t('common.currentStage');
 
   if (orientation === 'horizontal') {
     return (
@@ -38,11 +49,13 @@ export default function Timeline({
               className="h-full bg-[#713B3B]"
             />
           </div>
+
           <div className="grid grid-cols-5 gap-4">
             {stages.map((stage, idx) => {
               const isCompleted = idx < currentIdx;
               const isCurrent = idx === currentIdx;
               const timestamp = historyMap.get(stage.key);
+
               return (
                 <div key={stage.key} className="space-y-1.5">
                   <div className="flex items-center gap-2">
@@ -51,27 +64,34 @@ export default function Timeline({
                         isCurrent
                           ? 'bg-[#713B3B] border-[#713B3B] text-[#F6F3EC]'
                           : isCompleted
-                          ? 'bg-[#242725] border-[#242725] text-[#F6F3EC]'
-                          : 'bg-[#FAF8F4] border-[#C9C1B2] text-[#77766F]'
+                            ? 'bg-[#242725] border-[#242725] text-[#F6F3EC]'
+                            : 'bg-[#FAF8F4] border-[#C9C1B2] text-[#77766F]'
                       }`}
                     >
-                      {isCompleted ? <Check className="w-3.5 h-3.5" /> : `0${idx + 1}`}
+                      {isCompleted ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        `0${idx + 1}`
+                      )}
                     </span>
+
                     <span
                       className={`text-xs font-semibold uppercase tracking-[0.06em] ${
                         isCurrent
                           ? 'text-[#713B3B]'
                           : isCompleted
-                          ? 'text-[#242725]'
-                          : 'text-[#77766F]'
+                            ? 'text-[#242725]'
+                            : 'text-[#77766F]'
                       }`}
                     >
                       {stage.label}
                     </span>
                   </div>
+
                   <p className="text-xs text-[#585751] leading-relaxed">
-                    {stage.plainExplanation}
+                    {stage.plainExplanation ?? stage.explanation}
                   </p>
+
                   {timestamp && (
                     <p className="text-[11px] font-mono text-[#77766F]">
                       {formatDateTime(timestamp, language)}
@@ -99,7 +119,11 @@ export default function Timeline({
             key={stage.key}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.35, delay: idx * 0.06, ease: EDITORIAL_EASE }}
+            transition={{
+              duration: 0.35,
+              delay: idx * 0.06,
+              ease: EDITORIAL_EASE,
+            }}
             className={`relative pl-10 ${isLast ? 'pb-0' : 'pb-7'}`}
           >
             {!isLast && (
@@ -117,8 +141,8 @@ export default function Timeline({
                 isCurrent
                   ? 'bg-[#713B3B] border-[#713B3B] text-[#F6F3EC]'
                   : isCompleted
-                  ? 'bg-[#242725] border-[#242725] text-[#F6F3EC]'
-                  : 'bg-[#FAF8F4] border-[#C9C1B2] text-[#77766F]'
+                    ? 'bg-[#242725] border-[#242725] text-[#F6F3EC]'
+                    : 'bg-[#FAF8F4] border-[#C9C1B2] text-[#77766F]'
               }`}
             >
               {isCompleted ? (
@@ -137,18 +161,20 @@ export default function Timeline({
                     isCurrent
                       ? 'text-[#713B3B]'
                       : isCompleted
-                      ? 'text-[#242725]'
-                      : 'text-[#77766F]'
+                        ? 'text-[#242725]'
+                        : 'text-[#77766F]'
                   }`}
                 >
                   {stage.label}
                 </h4>
+
                 {isCurrent && (
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 bg-[#713B3B]/10 text-[#713B3B] border border-[#713B3B]/25">
-                    {t.detail.currentStage}
+                    {currentStageLabel}
                   </span>
                 )}
               </div>
+
               {timestamp && (
                 <span className="text-xs font-mono text-[#585751] tabular-nums">
                   {formatDateTime(timestamp, language)}
@@ -158,10 +184,12 @@ export default function Timeline({
 
             <p
               className={`text-xs mt-1 leading-relaxed ${
-                isCurrent || isCompleted ? 'text-[#585751]' : 'text-[#77766F]'
+                isCurrent || isCompleted
+                  ? 'text-[#585751]'
+                  : 'text-[#77766F]'
               }`}
             >
-              {stage.plainExplanation}
+              {stage.plainExplanation ?? stage.explanation}
             </p>
           </motion.li>
         );

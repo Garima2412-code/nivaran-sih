@@ -7,17 +7,18 @@ import { PriorityBadge, StatusBadge } from '../../components/common/StatusBadge'
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import { inputBaseClass } from '../../components/common/FormField';
+import { useLanguage } from '../../context/LanguageContext';
 import { getMyGrievances } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { formatDate, GRIEVANCE_LIFECYCLE, normalizePriority } from '../../utils/grievanceHelpers';
-import { useTranslation } from '../../utils/i18n';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function MyGrievancesPage() {
-  const { language, t } = useTranslation();
+  const { language, t } = useLanguage();
   const [grievances, setGrievances] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -29,11 +30,11 @@ export default function MyGrievancesPage() {
       .then((data) => {
         if (active) {
           setGrievances(Array.isArray(data) ? data : []);
-          setError(null);
+          setError('');
         }
       })
       .catch((err) => {
-        if (active) setError({ message: extractApiError(err, '') });
+        if (active) setError(extractApiError(err, 'Unable to load grievances.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -58,25 +59,27 @@ export default function MyGrievancesPage() {
     });
   }, [grievances, search, statusFilter, priorityFilter]);
 
+  const translatedError = translateApiError(error, language);
+
   return (
     <motion.div {...pageTransition} className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            {t.myGrievances.eyebrow}
+            {t('citizen.myGrievances.eyebrow')}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            {t.myGrievances.heading}
+            {t('citizen.myGrievances.heading')}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            {t.myGrievances.subtitle}
+            {t('citizen.myGrievances.subtitle')}
           </p>
         </div>
 
         <Link to="/citizen/lodge">
           <Button variant="primary" size="md">
             <Plus className="w-4 h-4" />
-            <span>{t.myGrievances.newGrievance}</span>
+            <span>{t('citizen.myGrievances.newBtn')}</span>
           </Button>
         </Link>
       </div>
@@ -87,72 +90,76 @@ export default function MyGrievancesPage() {
           <Search className="w-4 h-4 text-[#77766F] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            aria-label={t.myGrievances.searchPlaceholder}
+            aria-label={t('citizen.myGrievances.searchAria')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.myGrievances.searchPlaceholder}
+            placeholder={t('citizen.myGrievances.searchPlaceholder')}
             className={`${inputBaseClass} pl-10`}
           />
         </div>
         <div className="md:col-span-3">
           <select
-            aria-label={t.common.allStatuses}
+            aria-label={t('citizen.myGrievances.statusAria')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className={inputBaseClass}
           >
-            <option value="">{t.common.allStatuses}</option>
-            {GRIEVANCE_LIFECYCLE.map((s) => (
-              <option key={s.key} value={s.key}>
-                {t.common.statuses[s.key] || s.label}
+            <option value="">{t('citizen.myGrievances.allStatuses')}</option>
+            {GRIEVANCE_LIFECYCLE.map((stage) => (
+              <option key={stage.key} value={stage.key}>
+                {t(`common.status.${stage.key}`) !== `common.status.${stage.key}`
+                  ? t(`common.status.${stage.key}`)
+                  : t(`common.statuses.${stage.key}`) !== `common.statuses.${stage.key}`
+                    ? t(`common.statuses.${stage.key}`)
+                    : stage.label}
               </option>
             ))}
           </select>
         </div>
         <div className="md:col-span-3">
           <select
-            aria-label={t.common.allPriorities}
+            aria-label={t('citizen.myGrievances.priorityAria')}
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             className={inputBaseClass}
           >
-            <option value="">{t.common.allPriorities}</option>
-            <option value="High">{t.common.priorities.High}</option>
-            <option value="Medium">{t.common.priorities.Medium}</option>
-            <option value="Low">{t.common.priorities.Low}</option>
+            <option value="">{t('citizen.myGrievances.allPriorities')}</option>
+            <option value="High">{t('common.priority.High')}</option>
+            <option value="Medium">{t('common.priority.Medium')}</option>
+            <option value="Low">{t('common.priority.Low')}</option>
           </select>
         </div>
       </div>
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error.message || t.myGrievances.loadError}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label={t.myGrievances.loadingLabel} />
+        <LoadingState label={t('citizen.myGrievances.loading')} />
       ) : filtered.length === 0 ? (
         <EmptyState
           title={
             grievances.length === 0
-              ? t.myGrievances.emptyNoneTitle
-              : t.myGrievances.emptyFilterTitle
+              ? t('citizen.myGrievances.emptyTitleNone')
+              : t('citizen.myGrievances.emptyTitleFiltered')
           }
           description={
             grievances.length === 0
-              ? t.myGrievances.emptyNoneDesc
-              : t.myGrievances.emptyFilterDesc
+              ? t('citizen.myGrievances.emptyDescNone')
+              : t('citizen.myGrievances.emptyDescFiltered')
           }
           action={
             grievances.length === 0 ? (
               <Link to="/citizen/lodge">
                 <Button variant="primary" size="md">
-                  {t.myGrievances.lodgeButton}
+                  {t('citizen.myGrievances.lodgeBtn')}
                 </Button>
               </Link>
             ) : (
@@ -165,7 +172,7 @@ export default function MyGrievancesPage() {
                   setPriorityFilter('');
                 }}
               >
-                {t.common.resetFilters}
+                {t('citizen.myGrievances.resetFiltersBtn')}
               </Button>
             )
           }
@@ -175,14 +182,14 @@ export default function MyGrievancesPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colId}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colTitle}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colCategory}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colDepartment}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colDate}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colPriority}</th>
-                <th className="py-3 px-4 font-semibold">{t.myGrievances.colStatus}</th>
-                <th className="py-3 px-4 font-semibold text-right">{t.myGrievances.colDetails}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colId')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colTitle')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colCategory')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colDepartment')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colDate')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colPriority')}</th>
+                <th className="py-3 px-4 font-semibold">{t('citizen.myGrievances.colStatus')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('citizen.myGrievances.colDetails')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E8E3D9]">
@@ -195,10 +202,10 @@ export default function MyGrievancesPage() {
                     {g.title}
                   </td>
                   <td className="py-3.5 px-4 text-[#585751] whitespace-nowrap">
-                    {g.category || t.common.uncategorized}
+                    {g.category || t('common.uncategorized')}
                   </td>
                   <td className="py-3.5 px-4 text-[#585751]">
-                    {g.department?.name || t.common.pendingRouting}
+                    {g.department?.name || t('common.pendingRouting')}
                   </td>
                   <td className="py-3.5 px-4 font-mono text-xs text-[#585751] whitespace-nowrap">
                     {formatDate(g.createdAt, language)}
@@ -214,7 +221,7 @@ export default function MyGrievancesPage() {
                       to={`/citizen/grievances/${g._id}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B3B] hover:underline"
                     >
-                      <span>{t.common.view}</span>
+                      <span>{t('citizen.myGrievances.viewLink')}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </td>

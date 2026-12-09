@@ -7,20 +7,21 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../context/LanguageContext';
 import { getMyGrievances } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 import { deriveNotificationsFromGrievances, formatDateTime } from '../../utils/grievanceHelpers';
-import { useTranslation } from '../../utils/i18n';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function NotificationsPage() {
   const { user } = useAuth();
-  const { language, t } = useTranslation();
+  const { language, t } = useLanguage();
   const storageKey = `jansahay_read_notices_${user?._id || 'anon'}`;
 
   const [grievances, setGrievances] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all'); // 'all' | 'unread' | 'sla'
   const [readState, setReadState] = useState(() => {
     try {
@@ -50,11 +51,11 @@ export default function NotificationsPage() {
       .then((data) => {
         if (active) {
           setGrievances(Array.isArray(data) ? data : []);
-          setError(null);
+          setError('');
         }
       })
       .catch((err) => {
-        if (active) setError({ message: extractApiError(err, '') });
+        if (active) setError(extractApiError(err, 'Unable to load notifications.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -99,28 +100,27 @@ export default function NotificationsPage() {
   }, [events, filter, readIds]);
 
   const unreadCount = events.filter((e) => !readIds.has(e.id)).length;
+  const translatedError = translateApiError(error, language);
 
   return (
     <motion.div {...pageTransition} className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#D6CFC2]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-            {t.notifications.eyebrow}
+            {t('citizen.notifications.eyebrow')}
           </p>
           <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-            {t.notifications.heading}
+            {t('citizen.notifications.heading')}
           </h1>
           <p className="text-sm text-[#585751] mt-1">
-            {t.notifications.subtitle}
+            {t('citizen.notifications.subtitle')}
           </p>
         </div>
 
         {unreadCount > 0 && (
           <Button variant="outline" size="sm" onClick={markAllRead}>
             <CheckCheck className="w-4 h-4" />
-            <span>
-              {t.notifications.markAllRead} ({unreadCount})
-            </span>
+            <span>{t('citizen.notifications.markAllRead', { count: unreadCount })}</span>
           </Button>
         )}
       </div>
@@ -128,9 +128,9 @@ export default function NotificationsPage() {
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
-          { key: 'all', label: `${t.notifications.tabAll} (${events.length})` },
-          { key: 'unread', label: `${t.notifications.tabUnread} (${unreadCount})` },
-          { key: 'sla', label: t.notifications.tabSla },
+          { key: 'all', label: t('citizen.notifications.tabAll', { count: events.length }) },
+          { key: 'unread', label: t('citizen.notifications.tabUnread', { count: unreadCount }) },
+          { key: 'sla', label: t('citizen.notifications.tabSla') },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -147,26 +147,26 @@ export default function NotificationsPage() {
         ))}
       </div>
 
-      {error && (
+      {translatedError && (
         <div
           role="alert"
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error.message || t.notifications.loadError}</span>
+          <span>{translatedError}</span>
         </div>
       )}
 
       {loading ? (
-        <LoadingState label={t.notifications.loadingLabel} />
+        <LoadingState label={t('citizen.notifications.loading')} />
       ) : visibleEvents.length === 0 ? (
         <EmptyState
-          title={t.notifications.emptyTitle}
-          description={t.notifications.emptyDesc}
+          title={t('citizen.notifications.emptyTitle')}
+          description={t('citizen.notifications.emptyDesc')}
           action={
             <Link to="/citizen/lodge">
               <Button variant="primary" size="md">
-                {t.notifications.lodgeBtn}
+                {t('citizen.notifications.lodgeBtn')}
               </Button>
             </Link>
           }
@@ -197,7 +197,7 @@ export default function NotificationsPage() {
                     <StatusBadge status={ev.status} />
                     {isUnread && (
                       <span className="text-[10px] uppercase tracking-[0.1em] font-semibold text-[#713B3B]">
-                        {t.notifications.newBadge}
+                        {t('citizen.notifications.newBadge')}
                       </span>
                     )}
                   </div>

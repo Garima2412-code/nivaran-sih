@@ -13,12 +13,17 @@ import {
 } from '../../services/departmentService';
 import { extractApiError } from '../../services/api';
 import { formatDate } from '../../utils/grievanceHelpers';
-import { useTranslation } from '../../utils/i18n';
+import { useLanguage } from '../../context/LanguageContext';
+import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function StaffDepartmentsPage() {
   const { isAdmin } = useAuth();
-  const { language, t, formatMessage } = useTranslation();
+  const { language, t, copy } = useLanguage();
+
+
+
+    const tr = (key, params) => t(`staff.departments.${key}`, params);
 
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +95,7 @@ export default function StaffDepartmentsPage() {
     setActionError('');
     setActionSuccess('');
     if (!name.trim() || !category.trim()) {
-      setActionError(t.staffDepartments.requiredError);
+      setActionError(tr('requiredError'));
       return;
     }
 
@@ -100,12 +105,12 @@ export default function StaffDepartmentsPage() {
       if (editingId) {
         await updateDepartment(editingId, { name, category, slaHours, contactEmail });
         setActionSuccess(
-          formatMessage(t.staffDepartments.updateSuccess, { name: trimmedName })
+          tr('updateSuccess', { name: trimmedName })
         );
       } else {
         await createDepartment({ name, category, slaHours, contactEmail });
         setActionSuccess(
-          formatMessage(t.staffDepartments.createSuccess, { name: trimmedName })
+          tr('createSuccess', { name: trimmedName })
         );
       }
       resetForm();
@@ -114,7 +119,7 @@ export default function StaffDepartmentsPage() {
       setActionError(
         extractApiError(
           err,
-          editingId ? t.staffDepartments.updateError : t.staffDepartments.createError
+          editingId ? tr('updateError') : tr('createError')
         )
       );
     } finally {
@@ -124,7 +129,7 @@ export default function StaffDepartmentsPage() {
 
   const handleDelete = async (dept) => {
     const confirmed = window.confirm(
-      formatMessage(t.staffDepartments.confirmDeleteMsg, { name: dept.name })
+      tr('confirmDeleteMsg', { name: dept.name })
     );
     if (!confirmed) return;
 
@@ -135,11 +140,11 @@ export default function StaffDepartmentsPage() {
       await deleteDepartment(dept._id);
       if (editingId === dept._id) resetForm();
       setActionSuccess(
-        formatMessage(t.staffDepartments.deleteSuccess, { name: dept.name })
+        tr('deleteSuccess', { name: dept.name })
       );
       await loadDepartments();
     } catch (err) {
-      setActionError(extractApiError(err, t.staffDepartments.deleteError));
+      setActionError(extractApiError(err, tr('deleteError')));
     } finally {
       setDeletingId(null);
     }
@@ -149,13 +154,13 @@ export default function StaffDepartmentsPage() {
     <motion.div {...pageTransition} className="space-y-10">
       <div className="border-b border-[#D6CFC2] pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#713B3B]">
-          {t.staffDepartments.eyebrow}
+          {tr('eyebrow')}
         </p>
         <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-[#242725] mt-1">
-          {t.staffDepartments.heading}
+          {tr('heading')}
         </h1>
         <p className="text-sm text-[#585751] mt-1">
-          {t.staffDepartments.subtitle}
+          {tr('subtitle')}
         </p>
       </div>
 
@@ -165,7 +170,7 @@ export default function StaffDepartmentsPage() {
           className="border border-[#713B3B]/40 bg-[#713B3B]/8 px-4 py-3 text-sm text-[#713B3B] flex items-center gap-2.5"
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error.message || t.staffDepartments.loadError}</span>
+          <span>{error.message || tr('loadError')}</span>
         </div>
       )}
 
@@ -173,24 +178,24 @@ export default function StaffDepartmentsPage() {
         {/* Department Table */}
         <div className={isAdmin ? 'lg:col-span-8' : ''}>
           {loading ? (
-            <LoadingState label={t.staffDepartments.loadingLabel} rows={4} />
+            <LoadingState label={tr('loadingLabel')} rows={4} />
           ) : departments.length === 0 ? (
             <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 text-sm text-[#585751]">
-              {t.staffDepartments.noDepartments}
+              {tr('noDepartments')}
             </div>
           ) : (
             <div className="overflow-x-auto border border-[#D6CFC2] bg-[#FAF8F4]">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#D6CFC2] bg-[#E8E3D9]/60 text-[11px] uppercase tracking-[0.1em] text-[#585751]">
-                    <th className="py-3 px-4 font-semibold">{t.staffDepartments.colDept}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDepartments.colCategory}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDepartments.colSlaWindow}</th>
-                    <th className="py-3 px-4 font-semibold">{t.staffDepartments.colContactDesk}</th>
-                    <th className="py-3 px-4 font-semibold text-right">{t.staffDepartments.colCreated}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('colDepartment')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('colCategory')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('colSlaWindow')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('colContactDesk')}</th>
+                    <th className="py-3 px-4 font-semibold text-right">{tr('colCreated')}</th>
                     {isAdmin && (
                       <th className="py-3 px-4 font-semibold text-right">
-                        {t.staffDepartments.colActions}
+                        {tr('colActions')}
                       </th>
                     )}
                   </tr>
@@ -201,7 +206,7 @@ export default function StaffDepartmentsPage() {
                       <td className="py-3.5 px-4 font-medium text-[#242725]">{d.name}</td>
                       <td className="py-3.5 px-4 text-[#585751]">{d.category}</td>
                       <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#713B3B] tabular-nums">
-                        {d.slaHours || 72} {t.common.hours}
+                        {d.slaHours || 72} {t('common.hoursUnit')}
                       </td>
                       <td className="py-3.5 px-4 font-mono text-xs text-[#585751]">
                         {d.contactEmail || '—'}
@@ -215,24 +220,24 @@ export default function StaffDepartmentsPage() {
                             <button
                               type="button"
                               onClick={() => handleStartEdit(d)}
-                              aria-label={`${t.staffDepartments.editBtn} ${d.name}`}
+                              aria-label={`${tr('editBtn')} ${d.name}`}
                               className="inline-flex items-center gap-1 border border-[#C9C1B2] bg-[#FFFFFF] px-2 py-1 text-xs text-[#242725] hover:border-[#242725] cursor-pointer"
                             >
                               <Pencil className="w-3 h-3" />
-                              <span>{t.staffDepartments.editBtn}</span>
+                              <span>{tr('editBtn')}</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDelete(d)}
                               disabled={deletingId === d._id}
-                              aria-label={`${t.staffDepartments.deleteBtn} ${d.name}`}
+                              aria-label={`${tr('deleteBtn')} ${d.name}`}
                               className="inline-flex items-center gap-1 border border-[#713B3B]/40 bg-[#FFFFFF] px-2 py-1 text-xs text-[#713B3B] hover:border-[#713B3B] disabled:opacity-40 cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>
                                 {deletingId === d._id
-                                  ? t.staffDepartments.deletingBtn
-                                  : t.staffDepartments.deleteBtn}
+                                  ? tr('deletingBtn')
+                                  : tr('deleteBtn')}
                               </span>
                             </button>
                           </div>
@@ -252,19 +257,19 @@ export default function StaffDepartmentsPage() {
             <div className="border-b border-[#E8E3D9] pb-3 flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#713B3B]">
-                  {t.staffDepartments.adminEyebrow}
+                  {tr('adminEyebrow')}
                 </p>
                 <h2 className="font-heading text-lg font-semibold text-[#242725] mt-0.5">
                   {editingId
-                    ? t.staffDepartments.editTitle
-                    : t.staffDepartments.registerTitle}
+                    ? tr('editTitle')
+                    : tr('registerTitle')}
                 </h2>
               </div>
               {editingId && (
                 <button
                   type="button"
                   onClick={resetForm}
-                  aria-label={t.staffDepartments.cancelBtn}
+                  aria-label={tr('cancelBtn')}
                   className="p-1 text-[#585751] hover:text-[#242725] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -287,29 +292,29 @@ export default function StaffDepartmentsPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <FormField id="dept-name" label={t.staffDepartments.nameLabel} required>
+              <FormField id="dept-name" label={tr('nameLabel')} required>
                 <input
                   id="dept-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={t.staffDepartments.namePlaceholder}
+                  placeholder={tr('namePlaceholder')}
                   className={inputBaseClass}
                 />
               </FormField>
 
-              <FormField id="dept-category" label={t.staffDepartments.categoryLabel} required>
+              <FormField id="dept-category" label={tr('categoryLabel')} required>
                 <input
                   id="dept-category"
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder={t.staffDepartments.categoryPlaceholder}
+                  placeholder={tr('categoryPlaceholder')}
                   className={inputBaseClass}
                 />
               </FormField>
 
-              <FormField id="dept-sla" label={t.staffDepartments.slaLabel}>
+              <FormField id="dept-sla" label={tr('slaLabel')}>
                 <input
                   id="dept-sla"
                   type="number"
@@ -320,13 +325,13 @@ export default function StaffDepartmentsPage() {
                 />
               </FormField>
 
-              <FormField id="dept-email" label={t.staffDepartments.emailLabel}>
+              <FormField id="dept-email" label={tr('emailLabel')}>
                 <input
                   id="dept-email"
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder={t.staffDepartments.emailPlaceholder}
+                  placeholder={tr('emailPlaceholder')}
                   className={inputBaseClass}
                 />
               </FormField>
@@ -337,11 +342,11 @@ export default function StaffDepartmentsPage() {
                   <span>
                     {editingId
                       ? saving
-                        ? t.staffDepartments.savingBtn
-                        : t.staffDepartments.saveBtn
+                        ? tr('savingBtn')
+                        : tr('saveBtn')
                       : saving
-                      ? t.staffDepartments.creatingBtn
-                      : t.staffDepartments.createBtn}
+                      ? tr('creatingBtn')
+                      : tr('createBtn')}
                   </span>
                 </Button>
                 {editingId && (
@@ -352,7 +357,7 @@ export default function StaffDepartmentsPage() {
                     onClick={resetForm}
                     className="w-full"
                   >
-                    {t.staffDepartments.cancelBtn}
+                    {tr('cancelBtn')}
                   </Button>
                 )}
               </div>

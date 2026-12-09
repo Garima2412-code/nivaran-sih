@@ -1,14 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Reveal } from '../common/Reveal';
 import { EDITORIAL_EASE } from '../../utils/motion';
-import { useTranslation } from '../../utils/i18n';
+import { useLanguage } from '../../context/LanguageContext';
+import { getCopy, normalizeLanguage } from '../../utils/i18n';
 
-export default function WorkflowSection() {
+export default function WorkflowSection({ lang }) {
+  const { language } = useLanguage();
+  const activeLang = normalizeLanguage(lang ?? language);
+
+  const localeCopy = getCopy(activeLang);
+  const copy = localeCopy.workflow || localeCopy.landing?.workflow || {};
+  const stages = copy.stages || [];
+
   const [selected, setSelected] = useState(0);
-  const { language, t } = useTranslation();
-  const stages = t.workflow.stages;
+
+  useEffect(() => {
+    setSelected(0);
+  }, [activeLang]);
+
   const current = stages[selected] || stages[0];
+
+  if (!current || stages.length === 0) {
+    return null;
+  }
 
   return (
     <section
@@ -20,14 +35,17 @@ export default function WorkflowSection() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-12 border-b border-white/15">
             <div className="lg:col-span-7">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A68B59]">
-                {t.workflow.eyebrow}
+                {copy.eyebrow}
               </p>
               <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-[#F6F3EC] mt-2 leading-tight">
-                {t.workflow.heading}
+                {copy.heading}
               </h2>
             </div>
+
             <div className="lg:col-span-5">
-              <p className="text-sm text-[#B9B4AA] leading-relaxed">{t.workflow.intro}</p>
+              <p className="text-sm text-[#B9B4AA] leading-relaxed">
+                {copy.intro}
+              </p>
             </div>
           </div>
         </Reveal>
@@ -37,7 +55,9 @@ export default function WorkflowSection() {
             <div className="hidden lg:block h-[1px] bg-white/15 w-full relative mb-8">
               <motion.div
                 className="h-[2px] bg-[#B56E55] -top-[0.5px] relative"
-                animate={{ width: `${(selected / (stages.length - 1)) * 100}%` }}
+                animate={{
+                  width: `${(selected / Math.max(stages.length - 1, 1)) * 100}%`,
+                }}
                 transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
               />
             </div>
@@ -46,6 +66,7 @@ export default function WorkflowSection() {
               {stages.map((item, idx) => {
                 const isActive = idx === selected;
                 const isPassed = idx < selected;
+
                 return (
                   <button
                     key={item.step}
@@ -67,14 +88,27 @@ export default function WorkflowSection() {
                       >
                         {item.step}
                       </span>
+
                       <span
                         className={`w-2 h-2 ${
-                          isActive ? 'bg-[#713B3B]' : isPassed ? 'bg-[#A68B59]' : 'bg-white/20'
+                          isActive
+                            ? 'bg-[#713B3B]'
+                            : isPassed
+                            ? 'bg-[#A68B59]'
+                            : 'bg-white/20'
                         }`}
                       />
                     </div>
-                    <p className="font-heading text-sm font-semibold leading-snug">{item.title}</p>
-                    <p className={`text-xs mt-1 ${isActive ? 'text-[#585751]' : 'text-[#B9B4AA]'}`}>
+
+                    <p className="font-heading text-sm font-semibold leading-snug">
+                      {item.title}
+                    </p>
+
+                    <p
+                      className={`text-xs mt-1 ${
+                        isActive ? 'text-[#585751]' : 'text-[#B9B4AA]'
+                      }`}
+                    >
                       {item.short}
                     </p>
                   </button>
@@ -86,7 +120,7 @@ export default function WorkflowSection() {
           <div className="mt-8 border border-white/15 bg-[#2B2F2C] p-6 sm:p-8">
             <AnimatePresence mode="wait">
               <motion.div
-                key={`${language}-${current.step}`}
+                key={`${activeLang}-${current.step}`}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -95,16 +129,19 @@ export default function WorkflowSection() {
               >
                 <div className="lg:col-span-7 space-y-2">
                   <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#E3A98F]">
-                    {t.workflow.stage} {current.step} {t.workflow.of} 06 — {current.title}
+                    {copy.stage} {current.step} {copy.of} {String(stages.length).padStart(2, '0')} — {current.title}
                   </p>
+
                   <p className="text-base sm:text-lg text-[#F6F3EC] leading-relaxed">
                     {current.detail}
                   </p>
                 </div>
+
                 <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-white/15 pt-4 lg:pt-0 lg:pl-6">
                   <p className="text-[10px] uppercase tracking-[0.14em] text-[#B9B4AA] mb-2">
-                    {t.workflow.contract}
+                    {copy.contract}
                   </p>
+
                   <code className="block font-mono text-xs text-[#E8E3D9] bg-[#242725] border border-white/10 px-3.5 py-3">
                     {current.payload}
                   </code>
