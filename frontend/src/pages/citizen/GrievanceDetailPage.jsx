@@ -132,7 +132,7 @@ export default function GrievanceDetailPage() {
           </div>
 
           {/* Key Metadata Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#D6CFC2] bg-[#FAF8F4] divide-y sm:divide-y-0 sm:divide-x divide-[#D6CFC2]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 border border-[#D6CFC2] bg-[#FAF8F4] divide-y sm:divide-y-0 sm:divide-x divide-[#D6CFC2]">
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
                 {t('citizen.detail.categoryLabel')}
@@ -149,6 +149,14 @@ export default function GrievanceDetailPage() {
                 {grievance.department?.name || t('common.pendingAssignment')}
               </p>
             </div>
+            <div className="p-4">
+  <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
+    Assigned Officer
+  </p>
+  <p className="text-sm font-medium text-[#713B3B] mt-1">
+    {grievance.assignedTo?.name || 'Not yet assigned'}
+  </p>
+</div>
             <div className="p-4">
               <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
                 {t('citizen.detail.locationLabel')}

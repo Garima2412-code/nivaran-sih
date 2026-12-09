@@ -23,9 +23,20 @@ const updateStatusValidator = [
     .isIn(["SUBMITTED", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"])
     .withMessage("Invalid status value"),
 ];
+const assignGrievanceValidator = [
+  param("id").isMongoId().withMessage("Invalid grievance ID"),
+  body("assignedTo")
+    .isMongoId()
+    .withMessage("A valid officer ID is required"),
+];
 
 const getGrievanceValidator = [
   param("id").isMongoId().withMessage("Invalid grievance ID"),
 ];
 
-module.exports = { createGrievanceValidator, updateStatusValidator, getGrievanceValidator };
+module.exports = {
+  createGrievanceValidator,
+  updateStatusValidator,
+  getGrievanceValidator,
+  assignGrievanceValidator,
+};

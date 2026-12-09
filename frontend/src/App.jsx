@@ -1,23 +1,38 @@
+
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation
+} from 'react-router-dom';
+
 import { AnimatePresence, MotionConfig } from 'framer-motion';
+
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
+
 import ProtectedRoute from './components/common/ProtectedRoute';
+
 import PublicLayout from './layouts/PublicLayout';
 import WorkspaceLayout from './layouts/WorkspaceLayout';
+
 import LandingPage from './pages/public/LandingPage';
 import TrackLookupPage from './pages/public/TrackLookupPage';
+
 import LoginPage from './pages/auth/LoginPage';
 import SignupPage from './pages/auth/SignupPage';
+
 import CitizenDashboard from './pages/citizen/CitizenDashboard';
 import LodgeGrievancePage from './pages/citizen/LodgeGrievancePage';
 import MyGrievancesPage from './pages/citizen/MyGrievancesPage';
 import GrievanceDetailPage from './pages/citizen/GrievanceDetailPage';
 import NotificationsPage from './pages/citizen/NotificationsPage';
+
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffGrievancesPage from './pages/staff/StaffGrievancesPage';
 import StaffDepartmentsPage from './pages/staff/StaffDepartmentsPage';
-import { LanguageProvider } from './context/LanguageContext';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -25,6 +40,7 @@ function AnimatedRoutes() {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
+
         {/* Public Routes */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
@@ -68,6 +84,7 @@ function AnimatedRoutes() {
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
+
       </Routes>
     </AnimatePresence>
   );
@@ -75,14 +92,14 @@ function AnimatedRoutes() {
 
 export default function App() {
   return (
-  <MotionConfig reducedMotion="user">
-    <LanguageProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <AnimatedRoutes />
-        </BrowserRouter>
-      </AuthProvider>
-    </LanguageProvider>
-  </MotionConfig>
-);
+    <MotionConfig reducedMotion="user">
+      <LanguageProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AnimatedRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </LanguageProvider>
+    </MotionConfig>
+  );
 }
