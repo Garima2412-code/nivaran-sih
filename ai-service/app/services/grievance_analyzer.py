@@ -15,7 +15,7 @@ from app.data.departments import (
 )
 from app.prompts.grievance_prompt import SYSTEM_PROMPT, build_user_prompt
 from app.schemas.grievance import GrievanceAnalyzeResponse, LocationContext
-from app.services.priority_engine import apply_safety_rules
+from app.services.priority_engine import evaluate_safety_risk
 from app.services.language_service import detect_language, language_name
 
 logger = logging.getLogger("jansahay.analyzer")
@@ -46,10 +46,27 @@ def _extract_duration(text: str) -> Optional[str]:
     return None
 
 
+_NON_LOCATION_PHRASES = {
+    "my house",
+    "our house",
+    "my home",
+    "our area",
+    "this area",
+    "the area",
+    "some area",
+    "someone",
+    "night",
+    "day",
+}
+
+
 def _extract_location(text: str) -> Optional[str]:
     match = _LOCATION_PATTERN.search(text)
     if match:
-        return match.group(1).strip().rstrip(".")
+        candidate = match.group(1).strip().rstrip(".")
+        if candidate.lower() in _NON_LOCATION_PHRASES:
+            return None
+        return candidate
     return None
 
 
@@ -128,6 +145,8 @@ def _fallback_classify(complaint: str) -> dict:
                 ),
                 "location": _extract_location(complaint),
                 "duration": _extract_duration(complaint),
+                "is_fallback": True,
+                "issue_origin": "inferred",
             }
     # Nothing matched -> low-confidence generic bucket
     return {
@@ -141,6 +160,8 @@ def _fallback_classify(complaint: str) -> dict:
         "reason": "No fallback keyword rule matched; complaint text is too vague.",
         "location": _extract_location(complaint),
         "duration": _extract_duration(complaint),
+        "is_fallback": True,
+        "issue_origin": "inferred",
     }
 
 
@@ -154,12 +175,17 @@ def _extract_json(raw: str) -> dict:
     if raw.startswith("```"):
         raw = re.sub(r"^```(json)?", "", raw).rstrip("`").strip()
     try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            raise ValueError("LLM JSON root is not an object.")
+        return parsed
+    except (json.JSONDecodeError, ValueError):
         match = re.search(r"\{.*\}", raw, re.DOTALL)
         if match:
             try:
-                return json.loads(match.group(0))
+                parsed = json.loads(match.group(0))
+                if isinstance(parsed, dict):
+                    return parsed
             except json.JSONDecodeError:
                 pass
         raise HTTPException(
@@ -192,19 +218,49 @@ def _call_llm(complaint: str) -> dict:
     return _extract_json(content)
 
 
+_EMPTY_MARKERS = {
+    "null",
+    "none",
+    "n/a",
+    "na",
+    "unknown",
+    "not mentioned",
+    "not provided",
+    "not specified",
+    "",
+}
+
+
+def _clean_optional_entity(value: object) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    if cleaned.lower() in _EMPTY_MARKERS:
+        return None
+    return cleaned
+
+
 def _sanitize_llm_output(raw: dict, complaint: str) -> dict:
     """Repair/validate whatever the LLM produced against our fixed taxonomy
     so an invalid department/sub_category/priority can never leak out."""
-    sub_category = raw.get("sub_category", "")
-    if sub_category not in VALID_SUBCATEGORIES:
-        # LLM invented or mis-cased a sub-category -> fall back to keyword match
+    if not isinstance(raw, dict):
+        return _fallback_classify(complaint)
+
+    raw_sub = str(raw.get("sub_category", "")).strip()
+    repaired_taxonomy = False
+    fallback = None
+
+    if raw_sub in VALID_SUBCATEGORIES:
+        sub_category = raw_sub
+    else:
+        repaired_taxonomy = True
         fallback = _fallback_classify(complaint)
         sub_category = fallback["sub_category"]
 
-    department = resolve_department(sub_category, raw.get("department", ""))
+    department = resolve_department(sub_category, str(raw.get("department", "")).strip())
     category = department  # category == department name in this taxonomy
 
-    priority = str(raw.get("priority", "MEDIUM")).upper()
+    priority = str(raw.get("priority", "MEDIUM")).strip().upper()
     if priority not in VALID_PRIORITIES:
         priority = "MEDIUM"
 
@@ -212,28 +268,34 @@ def _sanitize_llm_output(raw: dict, complaint: str) -> dict:
         confidence = float(raw.get("confidence", 0.5))
     except (TypeError, ValueError):
         confidence = 0.5
-    confidence = max(0.0, min(1.0, confidence))
+    if confidence != confidence:  # NaN guard
+        confidence = 0.5
+    confidence = max(0.0, min(1.0, round(confidence, 4)))
+    if repaired_taxonomy:
+        confidence = min(confidence, fallback["confidence"] if fallback else 0.65)
 
-    summary = str(raw.get("summary", "")).strip()
-    if not summary:
+    summary = str(raw.get("summary", "") or "").strip()
+    if not summary or summary.lower() in _EMPTY_MARKERS:
         summary = complaint.strip()[:120].rstrip(".") + "."
     words = summary.split()
     if len(words) > 25:
         summary = " ".join(words[:25])
 
-    reason = str(raw.get("reason", "")).strip() or "Classified based on complaint content."
+    reason = str(raw.get("reason", "") or "").strip() or "Classified based on complaint content."
+    if repaired_taxonomy:
+        reason += " Taxonomy repaired against approved municipal categories."
 
-    issue = str(raw.get("issue", "")).strip() or _extract_issue(sub_category)
+    raw_issue = _clean_optional_entity(raw.get("issue"))
+    issue_origin = "extracted" if raw_issue else "inferred"
+    issue = raw_issue or _extract_issue(sub_category)
 
-    location = raw.get("location")
-    location = str(location).strip() if location else None
-    if location and location.lower() in ("null", "none", "n/a", ""):
-        location = None
+    location = _clean_optional_entity(raw.get("location"))
+    if location is None:
+        location = _extract_location(complaint)
 
-    duration = raw.get("duration")
-    duration = str(duration).strip() if duration else None
-    if duration and duration.lower() in ("null", "none", "n/a", ""):
-        duration = None
+    duration = _clean_optional_entity(raw.get("duration"))
+    if duration is None:
+        duration = _extract_duration(complaint)
 
     return {
         "category": category,
@@ -246,6 +308,8 @@ def _sanitize_llm_output(raw: dict, complaint: str) -> dict:
         "reason": reason,
         "location": location,
         "duration": duration,
+        "is_fallback": False,
+        "issue_origin": issue_origin,
     }
 
 
@@ -290,12 +354,29 @@ def analyze_grievance(
         else:
             result = _sanitize_llm_output(raw, complaint)
 
-    final_priority, escalated = apply_safety_rules(complaint, result["priority"])
+    safety = evaluate_safety_risk(complaint, result["priority"])
+    final_priority = safety["final_priority"]
+    escalated = safety["escalated"]
+    safety_risk = bool(safety["safety_risk"])
+    safety_reason = safety.get("safety_reason")
+
     reason = result["reason"]
     if escalated:
         reason += (
             f" Priority escalated to {final_priority} by deterministic public-safety rules."
         )
+
+    extracted_location = result.get("location")
+    extracted_duration = result.get("duration")
+    field_origins = {
+        "issue": result.get("issue_origin", "inferred"),
+        "location": "extracted" if extracted_location else "not_provided",
+        "duration": "extracted" if extracted_duration else "not_provided",
+        "category": "inferred",
+        "department": "inferred",
+        "priority": "safety_escalated" if escalated else "inferred",
+        "summary": "generated",
+    }
 
     return GrievanceAnalyzeResponse(
         category=result["category"],
@@ -303,14 +384,18 @@ def analyze_grievance(
         issue=result["issue"],
         department=result["department"],
         priority=final_priority,
+        safety_risk=safety_risk,
+        safety_reason=safety_reason,
         summary=result["summary"],
-        location=result.get("location"),
-        duration=result.get("duration"),
+        location=extracted_location,
+        duration=extracted_duration,
         latitude=latitude,
         longitude=longitude,
         confidence=result["confidence"],
         reason=reason,
         language=lang_code,
         language_name=language_name(lang_code),
+        is_fallback=bool(result.get("is_fallback", False)),
+        field_origins=field_origins,
         location_context=LocationContext(latitude=latitude, longitude=longitude),
     )

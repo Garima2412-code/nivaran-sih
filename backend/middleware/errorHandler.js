@@ -42,13 +42,21 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // Multer file upload errors
+  // Multer file upload errors
   if (err.name === "MulterError") {
     statusCode = 400;
+
     if (err.code === "LIMIT_FILE_SIZE") {
       message = "Uploaded file exceeds the maximum allowed size limit.";
     } else {
       message = err.message || "File upload failed.";
     }
+  }
+
+  // Preserve ApiError status codes from upload file filters.
+  if (err instanceof ApiError) {
+    statusCode = err.statusCode;
+    message = err.message;
   }
 
   if (process.env.NODE_ENV !== "production") {

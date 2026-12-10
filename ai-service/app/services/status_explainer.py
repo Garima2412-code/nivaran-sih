@@ -63,23 +63,14 @@ def explain_status(
                 + build_status_user_prompt(status, department, remarks)
             ),
         )
-    except Exception as exc:
-        logger.error("Gemini API error: %s", exc)
-        raise HTTPException(
-            status_code=502,
-            detail="LLM provider error.",
-        )
-
-    content = response.text or ""
-
-    try:
+        content = response.text or ""
         parsed = _extract_json(content)
         message = str(parsed.get("citizen_message", "")).strip()
 
         if not message:
             raise ValueError("empty citizen_message")
-
-    except Exception:
+    except Exception as exc:
+        logger.warning("Gemini status explain unavailable (%s); using template fallback.", exc)
         message = _fallback_explain(status, department, remarks)
 
     return StatusExplainResponse(citizen_message=message)

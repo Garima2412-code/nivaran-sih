@@ -874,3 +874,286 @@ def test_electricity_and_street_lighting_separation():
     light_body = light_resp.json()
     assert light_body["department"] == "Street Lighting"
     assert light_body["category"] == "Street Lighting"
+
+
+# ---------------------------------------------------------------------------
+# Expanded Person 1 coverage: Duplicate detection, Clustering, Safety, Extraction, Voice
+# ---------------------------------------------------------------------------
+
+def test_check_duplicate_identical_and_metadata_fields():
+    text = "Overflowing sewage drain near Gandhi Nagar Market for 4 days."
+    resp = client.post(
+        "/api/ai/check-duplicate",
+        json={
+            "complaint": text,
+            "category": "Sewerage",
+            "existing_complaints": [
+                {
+                    "id": "GRV-5001",
+                    "text": text,
+                    "category": "Sewerage",
+                    "status": "IN_PROGRESS",
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["is_duplicate"] is True
+    assert body["similarity_score"] >= 0.99
+    assert body["matched_grievance_id"] == "GRV-5001"
+    assert body["matched_description"] == text
+    assert body["matched_status"] == "IN_PROGRESS"
+    assert body["message"]
+
+
+def test_check_duplicate_empty_rejected():
+    resp = client.post(
+        "/api/ai/check-duplicate",
+        json={"complaint": "   ", "existing_complaints": []},
+    )
+    assert resp.status_code == 422
+
+
+def test_check_duplicate_tfidf_fallback(monkeypatch):
+    from app.services import duplicate_detector
+
+    monkeypatch.setattr(duplicate_detector, "_embedding_similarities", lambda q, c: None)
+
+    resp = client.post(
+        "/api/ai/check-duplicate",
+        json={
+            "complaint": "Large pothole outside ABC School on Main Road",
+            "existing_complaints": [
+                {
+                    "id": "GRV-TF1",
+                    "text": "Huge pothole near ABC School Main Road causing accidents",
+                    "status": "SUBMITTED",
+                },
+                {
+                    "id": "GRV-TF2",
+                    "text": "Broken swing in Children Park Sector 2",
+                    "status": "OPEN",
+                },
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["engine_used"] == "tfidf-fallback"
+    assert body["is_duplicate"] is True
+    assert body["matched_grievance_id"] == "GRV-TF1"
+
+
+def test_cluster_empty_and_single_grievance():
+    empty_resp = client.post("/api/ai/cluster", json={"complaints": []})
+    assert empty_resp.status_code == 200
+    empty_body = empty_resp.json()
+    assert empty_body["clusters"] == []
+    assert empty_body["unclustered_ids"] == []
+
+    single_resp = client.post(
+        "/api/ai/cluster",
+        json={"complaints": [{"id": "GRV-S1", "text": "Water leak on 5th Cross"}]},
+    )
+    assert single_resp.status_code == 200
+    single_body = single_resp.json()
+    assert single_body["clusters"] == []
+    assert single_body["unclustered_ids"] == ["GRV-S1"]
+
+
+def test_cluster_returns_count_locations_and_respects_category(monkeypatch):
+    resp = client.post(
+        "/api/ai/cluster",
+        json={
+            "complaints": [
+                {
+                    "id": "C1",
+                    "text": "Power cutoff near Indiranagar 100ft Road since morning",
+                    "category": "Electricity / Power Supply",
+                    "department": "Electricity Board",
+                    "location": "Indiranagar 100ft Road",
+                },
+                {
+                    "id": "C2",
+                    "text": "Continuous electricity outage near Indiranagar 100ft Road",
+                    "category": "Electricity / Power Supply",
+                    "department": "Electricity Board",
+                    "location": "Indiranagar 100ft Road",
+                },
+            ]
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["clusters"]) == 1
+    cluster = body["clusters"][0]
+    assert cluster["count"] == 2
+    assert cluster["department"] == "Electricity Board"
+    assert "Indiranagar 100ft Road" in cluster["locations"]
+
+
+def test_predict_sla_risk_overdue():
+    created = datetime.utcnow() - timedelta(hours=100)
+    now = datetime.utcnow()
+    resp = client.post(
+        "/api/ai/predict-sla-risk",
+        json={
+            "grievance_id": "GRV-OVERDUE",
+            "category": "Water Supply",
+            "priority": "MEDIUM",
+            "status": "ASSIGNED",
+            "created_at": created.isoformat(),
+            "sla_deadline": (created + timedelta(hours=48)).isoformat(),
+            "current_time": now.isoformat(),
+            "department": "Water Supply",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["risk_level"] == "CRITICAL"
+    assert body["predicted_breach"] is True
+    assert body["remaining_sla_hours"] < 0
+
+
+def test_safety_escalation_context_awareness():
+    from app.services.priority_engine import evaluate_safety_risk
+
+    exposed = evaluate_safety_risk(
+        "Exposed live electrical wire hanging outside Gate 2 after rain.", "LOW"
+    )
+    assert exposed["safety_risk"] is True
+    assert exposed["final_priority"] == "CRITICAL"
+    assert exposed["escalated"] is True
+    assert exposed["safety_reason"]
+
+    pole = evaluate_safety_risk("A fallen electric pole is blocking Main Avenue.", "LOW")
+    assert pole["safety_risk"] is True
+    assert pole["final_priority"] == "CRITICAL"
+
+    negated = evaluate_safety_risk(
+        "There is no exposed wire and no fire hazard; requesting routine bench painting near school.",
+        "LOW",
+    )
+    assert negated["safety_risk"] is False
+    assert negated["final_priority"] == "LOW"
+    assert negated["escalated"] is False
+
+
+def test_extraction_validation_valid_invalid_and_missing_fields(monkeypatch):
+    from types import SimpleNamespace
+    from app.services import grievance_analyzer
+
+    # 1. Valid Gemini JSON
+    monkeypatch.setattr(grievance_analyzer.settings, "AI_FALLBACK_MODE", False)
+    valid_payload = {
+        "category": "Water Supply",
+        "sub_category": "Contaminated Water",
+        "department": "Water Supply",
+        "issue": "Muddy drinking water",
+        "priority": "HIGH",
+        "summary": "Residents report muddy tap water near Patel Nagar.",
+        "location": "Patel Nagar",
+        "duration": "3 days",
+        "confidence": 0.92,
+        "reason": "Direct match for water contamination.",
+    }
+    fake_client_valid = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **kw: SimpleNamespace(
+                text=__import__("json").dumps(valid_payload)
+            )
+        )
+    )
+    monkeypatch.setattr(grievance_analyzer, "_client", fake_client_valid)
+    res_valid = grievance_analyzer.analyze_grievance(
+        "Tap water is contaminated in Patel Nagar for 3 days.", None, None, "en"
+    )
+    assert res_valid.department == "Water Supply"
+    assert res_valid.priority == "CRITICAL"  # safety escalation
+    assert res_valid.safety_risk is True
+    assert res_valid.location == "Patel Nagar"
+    assert res_valid.duration == "3 days"
+    assert res_valid.is_fallback is False
+    assert res_valid.field_origins["location"] == "extracted"
+
+    # 2. Invalid JSON -> safe fallback without crash
+    fake_client_bad_json = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **kw: SimpleNamespace(text="not valid json {{{")
+        )
+    )
+    monkeypatch.setattr(grievance_analyzer, "_client", fake_client_bad_json)
+    res_bad = grievance_analyzer.analyze_grievance(
+        "Water has been leaking from pipe for 2 days.", None, None, "en"
+    )
+    assert res_bad.department == "Water Supply"
+    assert res_bad.is_fallback is True
+
+    # 3. Missing/invalid fields from LLM -> repaired taxonomy, null location not invented
+    repaired = grievance_analyzer._sanitize_llm_output(
+        {
+            "category": "MadeUpDept",
+            "sub_category": "MadeUpSub",
+            "priority": "UNKNOWN",
+            "location": "not mentioned",
+            "confidence": 0.99,
+        },
+        "Garbage not collected.",
+    )
+    assert repaired["department"] == "Solid Waste Management"
+    assert repaired["priority"] == "MEDIUM"
+    assert repaired["location"] is None
+    assert repaired["confidence"] <= 0.75
+
+
+def test_transcribe_validation_and_mocked_success(monkeypatch):
+    from types import SimpleNamespace
+    from app.services import transcription_service
+
+    # Unsupported format -> 415
+    bad_type = client.post(
+        "/api/ai/transcribe",
+        files={"file": ("notes.txt", b"hello world", "text/plain")},
+    )
+    assert bad_type.status_code == 415
+
+    # Empty audio -> 422
+    empty_audio = client.post(
+        "/api/ai/transcribe",
+        files={"file": ("empty.wav", b"", "audio/wav")},
+    )
+    assert empty_audio.status_code == 422
+
+    # Mocked Gemini failure -> 502
+    fail_client = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **kw: (_ for _ in ()).throw(RuntimeError("upstream failure"))
+        )
+    )
+    monkeypatch.setattr(transcription_service, "_client", fail_client)
+    fail_resp = client.post(
+        "/api/ai/transcribe",
+        files={"file": ("test.wav", b"RIFF1234WAVE", "audio/wav")},
+    )
+    assert fail_resp.status_code == 502
+
+    # Mocked Gemini success -> transcript + detected language + status + confidence
+    ok_client = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **kw: SimpleNamespace(
+                text="There is no water supply in Sector 5 since yesterday morning."
+            )
+        )
+    )
+    monkeypatch.setattr(transcription_service, "_client", ok_client)
+    ok_resp = client.post(
+        "/api/ai/transcribe",
+        files={"file": ("voice.wav", b"RIFF1234WAVE", "audio/wav")},
+    )
+    assert ok_resp.status_code == 200
+    body = ok_resp.json()
+    assert body["status"] == "completed"
+    assert body["language"] == "en"
+    assert "water supply" in body["transcript"].lower()
+    assert 0.0 <= body["confidence"] <= 1.0

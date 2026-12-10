@@ -50,14 +50,34 @@ const parseMultipartLocation = (req, _res, next) => {
   return next();
 };
 
+const ALLOWED_AUDIO_EXTS = new Set([
+  ".wav",
+  ".mp3",
+  ".m4a",
+  ".ogg",
+  ".webm",
+  ".flac",
+  ".aac",
+]);
 const MAX_AUDIO_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
 
 const audioFileFilter = (_req, file, cb) => {
-  const mime = (file.mimetype || "").toLowerCase();
-  if (mime.startsWith("audio/") || mime === "video/webm") {
+  const mime = (file.mimetype || "").split(";")[0].trim().toLowerCase();
+  const ext = path.extname(file.originalname || "").toLowerCase();
+
+  if (ext && !ALLOWED_AUDIO_EXTS.has(ext)) {
+    return cb(new ApiError(415, "Unsupported audio format."));
+  }
+
+  if (
+    mime.startsWith("audio/") ||
+    mime === "video/webm" ||
+    ((!mime || mime === "application/octet-stream") && ALLOWED_AUDIO_EXTS.has(ext))
+  ) {
     return cb(null, true);
   }
-  return cb(new ApiError(400, "Unsupported audio format."));
+
+  return cb(new ApiError(415, "Unsupported audio format."));
 };
 
 const uploadAudio = multer({

@@ -64,13 +64,20 @@ class Settings:
     )
 
     # ---------------------------------------------------------
-    # Request timeout
+    # Request timeout & Audio upload limits
     # ---------------------------------------------------------
 
     REQUEST_TIMEOUT_SECONDS: float = float(
         os.getenv(
             "REQUEST_TIMEOUT_SECONDS",
             "20",
+        )
+    )
+
+    MAX_AUDIO_FILE_SIZE_MB: float = float(
+        os.getenv(
+            "MAX_AUDIO_FILE_SIZE_MB",
+            "10",
         )
     )
 

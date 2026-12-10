@@ -62,6 +62,51 @@ const grievanceSchema = new mongoose.Schema(
       type: Number, // 0 to 1, higher = closer to breaching SLA
       default: 0,
     },
+    slaDueAt: {
+      type: Date,
+      default: null,
+    },
+    slaStatus: {
+      type: String,
+      enum: ["WITHIN_SLA", "APPROACHING_DEADLINE", "BREACHED", "ESCALATED"],
+      default: "WITHIN_SLA",
+    },
+    isEscalated: {
+      type: Boolean,
+      default: false,
+    },
+    escalatedAt: {
+      type: Date,
+      default: null,
+    },
+    escalationLevel: {
+      type: Number,
+      default: 0,
+    },
+    escalationReason: {
+      type: String,
+      default: "",
+    },
+    safetyRisk: {
+      type: Boolean,
+      default: false,
+    },
+    resolvedAt: {
+      type: Date,
+      default: null,
+    },
+    aiConfidence: {
+      type: Number,
+      default: null,
+    },
+    aiMetadata: {
+      issue: { type: String, default: "" },
+      location: { type: String, default: null },
+      duration: { type: String, default: null },
+      subCategory: { type: String, default: null },
+      isFallback: { type: Boolean, default: false },
+      fieldOrigins: { type: mongoose.Schema.Types.Mixed, default: null },
+    },
     aiSummary: {
       type: String,
       default: "",
@@ -90,6 +135,24 @@ const grievanceSchema = new mongoose.Schema(
       },
       submittedAt: { type: Date, default: null },
     },
+    escalationHistory: [
+      {
+        level: { type: Number, default: 1 },
+        triggerType: {
+          type: String,
+          enum: ["SLA_BREACH", "SAFETY", "MANUAL"],
+        },
+        reason: { type: String, default: "" },
+        previousPriority: { type: String },
+        newPriority: { type: String },
+        triggeredAt: { type: Date, default: Date.now },
+        triggeredBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          default: null,
+        },
+      },
+    ],
     statusHistory: [
       {
         status: { type: String },

@@ -2,6 +2,8 @@ const express = require("express");
 const {
   createGrievance,
   analyzeGrievancePreview,
+  checkDuplicatePreview,
+  transcribeVoiceGrievance,
   getMyGrievances,
   getGrievanceById,
   getAllGrievances,
@@ -31,7 +33,17 @@ const validateRequest = require("../middleware/validateRequest");
 const router = express.Router();
 
 router.post("/analyze", protect, analyzeGrievancePreview);
-router.post("/transcribe", protect, uploadAudio, transcribeGrievanceAudio);
+router.post("/check-duplicate", protect, checkDuplicatePreview);
+router.post(
+  "/transcribe",
+  protect,
+  uploadAudio,
+  express.raw({
+    type: ["audio/*", "application/octet-stream"],
+    limit: "12mb",
+  }),
+  transcribeVoiceGrievance
+);
 router.post(
   "/",
   protect,

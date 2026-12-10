@@ -61,8 +61,11 @@ def check_duplicate_route(payload: DuplicateCheckRequest):
     """
     try:
         return check_duplicate(
-            payload.complaint,
+            payload.resolved_complaint(),
             payload.existing_complaints,
+            category=payload.category,
+            department=payload.department,
+            similarity_threshold=payload.similarity_threshold,
         )
     except HTTPException:
         raise

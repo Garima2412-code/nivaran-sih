@@ -1,5 +1,5 @@
-from typing import List, Optional
-from pydantic import BaseModel, Field, field_validator
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.data.departments import VALID_DEPARTMENTS, VALID_PRIORITIES
 
@@ -39,6 +39,8 @@ class GrievanceAnalyzeResponse(BaseModel):
     issue: str
     department: str
     priority: str
+    safety_risk: bool = False
+    safety_reason: Optional[str] = None
     summary: str
     location: Optional[str] = None
     duration: Optional[str] = None
@@ -48,6 +50,8 @@ class GrievanceAnalyzeResponse(BaseModel):
     reason: str
     language: str = "en"
     language_name: str = "English"
+    is_fallback: bool = False
+    field_origins: Dict[str, str] = Field(default_factory=dict)
     location_context: LocationContext
 
     @field_validator("department")
@@ -72,24 +76,59 @@ class GrievanceAnalyzeResponse(BaseModel):
 class ExistingComplaint(BaseModel):
     id: str
     text: str = Field(..., min_length=1)
+    category: Optional[str] = None
+    department: Optional[str] = None
+    status: Optional[str] = None
+    location: Optional[str] = None
 
 
 class DuplicateCheckRequest(BaseModel):
-    complaint: str = Field(..., min_length=1)
+    complaint: Optional[str] = Field(
+        None,
+        description="Grievance description to check for duplicates",
+    )
+    description: Optional[str] = Field(
+        None,
+        description="Alias for complaint description",
+    )
+    category: Optional[str] = None
+    department: Optional[str] = None
+    similarity_threshold: Optional[float] = Field(
+        None,
+        ge=0.0,
+        le=1.0,
+        description="Optional override for duplicate similarity threshold.",
+    )
     existing_complaints: List[ExistingComplaint] = Field(default_factory=list)
 
-    @field_validator("complaint")
+    @field_validator("complaint", "description", mode="before")
     @classmethod
-    def complaint_not_blank(cls, v: str) -> str:
-        if not v or not v.strip():
+    def strip_text(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return str(v).strip()
+
+    @model_validator(mode="after")
+    def ensure_non_empty_text(self):
+        text = self.complaint or self.description or ""
+        if not text.strip():
             raise ValueError("complaint must not be empty or whitespace-only")
-        return v.strip()
+        return self
+
+    def resolved_complaint(self) -> str:
+        text = self.complaint or self.description or ""
+        if not text.strip():
+            raise ValueError("complaint must not be empty or whitespace-only")
+        return text.strip()
 
 
 class DuplicateCheckResponse(BaseModel):
     is_duplicate: bool
     similarity_score: float = Field(..., ge=0.0, le=1.0)
     matched_grievance_id: Optional[str] = None
+    matched_description: Optional[str] = None
+    matched_status: Optional[str] = None
+    engine_used: str = "none"
     message: str
 
 
@@ -114,10 +153,13 @@ class StatusExplainResponse(BaseModel):
 class ClusterComplaintInput(BaseModel):
     id: str
     text: str = Field(..., min_length=1)
+    category: Optional[str] = None
+    department: Optional[str] = None
+    location: Optional[str] = None
 
 
 class ClusterRequest(BaseModel):
-    complaints: List[ClusterComplaintInput] = Field(..., min_length=1)
+    complaints: List[ClusterComplaintInput] = Field(default_factory=list)
     similarity_threshold: Optional[float] = Field(
         None, ge=0.0, le=1.0,
         description="Override the default clustering similarity threshold.",
@@ -126,13 +168,16 @@ class ClusterRequest(BaseModel):
 
 class Cluster(BaseModel):
     cluster_id: str
+    count: int
     grievance_ids: List[str]
     similarity_scores: dict = Field(
         description="Pairwise similarity of each member to the cluster's representative complaint."
     )
     common_issue_summary: str
     category: Optional[str] = None
+    department: Optional[str] = None
     location: Optional[str] = None
+    locations: List[str] = Field(default_factory=list)
 
 
 class ClusterResponse(BaseModel):
@@ -199,6 +244,8 @@ class TranscribeResponse(BaseModel):
     language: str
     language_name: str
     transcript: str
+    status: str = "completed"
+    confidence: Optional[float] = Field(None, ge=0.0, le=1.0)
 
 
 # ---------------------------------------------------------------------------

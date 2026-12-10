@@ -8,8 +8,10 @@ const connectDB = require("./config/db");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
 const startCronJobs = require("./services/cronJobs");
 
-// Connect to MongoDB
-connectDB();
+// Connect to MongoDB when running directly
+if (require.main === module) {
+  connectDB();
+}
 
 const app = express();
 
@@ -40,6 +42,9 @@ app.use("/api/users", userRoutes);
 const slaRoutes = require("./routes/slaRoutes");
 app.use("/api/grievances-sla", slaRoutes);
 
+const analyticsRoutes = require("./routes/analyticsRoutes");
+app.use("/api/analytics", analyticsRoutes);
+
 // ---------- Health check ----------
 app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "grievance-backend" });
@@ -51,9 +56,11 @@ app.use(errorHandler);
 
 // ---------- Start server ----------
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  startCronJobs();
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    startCronJobs();
+  });
+}
 
 module.exports = app;
