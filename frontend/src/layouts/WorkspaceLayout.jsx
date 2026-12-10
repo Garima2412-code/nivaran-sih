@@ -16,13 +16,16 @@ import {
 } from 'lucide-react';
 import BrandMark from '../components/common/BrandMark';
 import LanguageSelector from '../components/common/LanguageSelector';
+import NotificationBellDropdown from '../components/citizen/NotificationBellDropdown';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
+import { useCitizenNotifications } from '../context/NotificationContext';
 import { EDITORIAL_EASE } from '../utils/motion';
 
 export default function WorkspaceLayout() {
   const { user, isStaff, logout } = useAuth();
   const { t } = useLanguage();
+  const { unreadCount } = useCitizenNotifications();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -52,6 +55,7 @@ export default function WorkspaceLayout() {
       to: '/citizen/notifications',
       label: tr('workspace.citizenLinks.notifications', 'nav.notifications'),
       icon: Bell,
+      badge: unreadCount,
     },
     {
       to: '/citizen/profile',
@@ -121,7 +125,12 @@ export default function WorkspaceLayout() {
                   />
                 )}
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {typeof item.badge === 'number' && item.badge > 0 && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-[#713B3B] text-[#FAF8F4] rounded-full">
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
               </>
             )}
           </NavLink>
@@ -193,8 +202,8 @@ export default function WorkspaceLayout() {
           <Link to="/" aria-label={t('common.homeAria')}>
             <BrandMark inverted compact />
           </Link>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {!isStaff && <NotificationBellDropdown variant="dark" />}
             <span className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#A68B59]">
               {roleDisplay}
             </span>
@@ -278,6 +287,11 @@ export default function WorkspaceLayout() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0">
+        {!isStaff && (
+          <div className="hidden lg:flex items-center justify-end px-8 pt-5 pb-1 max-w-6xl mx-auto">
+            <NotificationBellDropdown variant="light" />
+          </div>
+        )}
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 lg:py-10">
           <Outlet />
         </div>

@@ -12,6 +12,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { NotificationProvider } from './context/NotificationContext';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 
@@ -97,9 +98,11 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <LanguageProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <AnimatedRoutes />
-          </BrowserRouter>
+          <NotificationProvider>
+            <BrowserRouter>
+              <AnimatedRoutes />
+            </BrowserRouter>
+          </NotificationProvider>
         </AuthProvider>
       </LanguageProvider>
     </MotionConfig>

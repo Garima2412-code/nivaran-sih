@@ -12,7 +12,13 @@ import {
 import Button from '../../components/common/Button';
 import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
-import { HorizontalBarList, SegmentedDistribution } from '../../components/charts/EditorialCharts';
+import {
+  HorizontalBarList,
+  SegmentedDistribution,
+  DepartmentBarChart,
+  StatusPieChart,
+  GrievanceTrendLineChart,
+} from '../../components/charts/EditorialCharts';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
 import { getAllGrievances } from '../../services/grievanceService';
@@ -32,6 +38,8 @@ export default function StaffDashboard() {
 
   const [recalculating, setRecalculating] = useState(false);
   const [recalcStats, setRecalcStats] = useState(null);
+  const [dateRange, setDateRange] = useState('all'); // 'all' | '7d' | '30d' | '90d'
+  const [nowTimestamp] = useState(() => Date.now());
 
   const loadDashboard = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -88,46 +96,107 @@ export default function StaffDashboard() {
     }
   };
 
+  const filteredGrievances = useMemo(() => {
+    if (dateRange === 'all') return grievances;
+    const days = dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 90;
+    const cutoff = nowTimestamp - days * 24 * 60 * 60 * 1000;
+    return grievances.filter((g) => {
+      const ts = new Date(g.createdAt).getTime();
+      return !Number.isNaN(ts) && ts >= cutoff;
+    });
+  }, [grievances, dateRange, nowTimestamp]);
+
   const metrics = useMemo(() => {
-    const total = grievances.length;
-    const pending = grievances.filter((g) => ['SUBMITTED', 'ASSIGNED'].includes(g.status)).length;
-    const inProgress = grievances.filter((g) => g.status === 'IN_PROGRESS').length;
-    const resolved = grievances.filter((g) => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
-    const overdue = grievances.filter(
+    const total = filteredGrievances.length;
+    const pending = filteredGrievances.filter((g) => ['SUBMITTED', 'ASSIGNED'].includes(g.status)).length;
+    const inProgress = filteredGrievances.filter((g) => g.status === 'IN_PROGRESS').length;
+    const resolved = filteredGrievances.filter((g) => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+    const overdue = filteredGrievances.filter(
       (g) => !['RESOLVED', 'CLOSED'].includes(g.status) && (g.slaRiskScore || 0) >= 1
     ).length;
-    return { total, pending, inProgress, resolved, overdue };
-  }, [grievances]);
+    const withinSlaRate = total > 0 ? Math.round(((total - overdue) / total) * 100) : 100;
+    const avgSlaRisk =
+      total > 0
+        ? Math.round(
+            (filteredGrievances.reduce((acc, g) => acc + (Number(g.slaRiskScore) || 0), 0) / total) *
+              100
+          )
+        : 0;
+    return { total, pending, inProgress, resolved, overdue, withinSlaRate, avgSlaRisk };
+  }, [filteredGrievances]);
 
   const departmentBreakdown = useMemo(() => {
     const counts = new Map();
     const fallbackName = t('common.unassignedPending');
-    grievances.forEach((g) => {
+    filteredGrievances.forEach((g) => {
       const name = g.department?.name || fallbackName;
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return Array.from(counts.entries())
-      .map(([label, count]) => ({ label, count, tone: 'bg-[#713B3B]' }))
+      .map(([label, count]) => ({ label, name: label, count, tone: 'bg-[#713B3B]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances, t]);
+  }, [filteredGrievances, t]);
 
   const categoryBreakdown = useMemo(() => {
     const counts = new Map();
     const fallbackCat = t('common.uncategorized');
-    grievances.forEach((g) => {
+    filteredGrievances.forEach((g) => {
       const cat = g.category || fallbackCat;
       counts.set(cat, (counts.get(cat) || 0) + 1);
     });
     return Array.from(counts.entries())
       .map(([label, count]) => ({ label, count, tone: 'bg-[#B56E55]' }))
       .sort((a, b) => b.count - a.count);
-  }, [grievances, t]);
+  }, [filteredGrievances, t]);
+
+  const statusDistribution = useMemo(() => {
+    const counts = {
+      SUBMITTED: 0,
+      ASSIGNED: 0,
+      IN_PROGRESS: 0,
+      RESOLVED: 0,
+      CLOSED: 0,
+    };
+    filteredGrievances.forEach((g) => {
+      if (counts[g.status] !== undefined) counts[g.status] += 1;
+    });
+    return [
+      { key: 'SUBMITTED', name: t('common.status.SUBMITTED'), value: counts.SUBMITTED, color: '#77766F' },
+      { key: 'ASSIGNED', name: t('common.status.ASSIGNED'), value: counts.ASSIGNED, color: '#A68B59' },
+      { key: 'IN_PROGRESS', name: t('common.status.IN_PROGRESS'), value: counts.IN_PROGRESS, color: '#B56E55' },
+      { key: 'RESOLVED', name: t('common.status.RESOLVED'), value: counts.RESOLVED, color: '#2E5945' },
+      { key: 'CLOSED', name: t('common.status.CLOSED'), value: counts.CLOSED, color: '#242725' },
+    ];
+  }, [filteredGrievances, t]);
+
+  const trendSeries = useMemo(() => {
+    const buckets = new Map();
+    filteredGrievances.forEach((g) => {
+      if (!g.createdAt) return;
+      const d = new Date(g.createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const key = d.toISOString().slice(0, 10);
+      const entry = buckets.get(key) || { rawDate: key, lodged: 0, resolved: 0 };
+      entry.lodged += 1;
+      if (['RESOLVED', 'CLOSED'].includes(g.status)) {
+        entry.resolved += 1;
+      }
+      buckets.set(key, entry);
+    });
+    return Array.from(buckets.values())
+      .sort((a, b) => a.rawDate.localeCompare(b.rawDate))
+      .map((item) => ({
+        date: formatDate(item.rawDate, language),
+        lodged: item.lodged,
+        resolved: item.resolved,
+      }));
+  }, [filteredGrievances, language]);
 
   const prioritySegments = useMemo(() => {
     let high = 0;
     let medium = 0;
     let low = 0;
-    grievances.forEach((g) => {
+    filteredGrievances.forEach((g) => {
       const p = normalizePriority(g.priority);
       if (p === 'High') high += 1;
       else if (p === 'Low') low += 1;
@@ -138,7 +207,7 @@ export default function StaffDashboard() {
       { key: 'Medium', label: t('common.priority.Medium'), count: medium, color: '#A68B59' },
       { key: 'Low', label: t('common.priority.Low'), count: low, color: '#3B5E4C' },
     ];
-  }, [grievances, t]);
+  }, [filteredGrievances, t]);
 
   const duplicateClusters = useMemo(() => {
     return grievances.filter(
@@ -263,16 +332,72 @@ export default function StaffDashboard() {
             </div>
           </div>
 
-          {/* Charts Row */}
+          {/* Date Filter & SLA Performance Strip */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#D6CFC2] bg-[#FAF8F4] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#585751] mr-1">
+                Period:
+              </span>
+              {[
+                { key: 'all', label: 'All Time' },
+                { key: '7d', label: 'Last 7 Days' },
+                { key: '30d', label: 'Last 30 Days' },
+                { key: '90d', label: 'Last 90 Days' },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setDateRange(opt.key)}
+                  className={`px-2.5 py-1 text-xs font-medium border transition-colors cursor-pointer ${
+                    dateRange === opt.key
+                      ? 'bg-[#242725] text-[#F6F3EC] border-[#242725]'
+                      : 'bg-[#FFFFFF] text-[#242725] border-[#C9C1B2] hover:border-[#242725]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[#585751]">
+              <span>
+                Within SLA:{' '}
+                <strong className="text-[#2E5945]">{metrics.withinSlaRate}%</strong>
+              </span>
+              <span>
+                Avg SLA Risk:{' '}
+                <strong className="text-[#713B3B]">{metrics.avgSlaRisk}%</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Charts Row 1: Department Bar + Status Doughnut */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-6">
-              <HorizontalBarList
+            <div className="lg:col-span-7">
+              <DepartmentBarChart
                 title={t('staff.dashboard.deptChartTitle')}
                 subtitle={t('staff.dashboard.deptChartSubtitle')}
-                items={departmentBreakdown}
+                data={departmentBreakdown}
               />
             </div>
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-5">
+              <StatusPieChart
+                title="Grievance Status Distribution"
+                subtitle="Breakdown across lifecycle stages"
+                data={statusDistribution}
+              />
+            </div>
+          </div>
+
+          {/* Charts Row 2: Trends Line Chart + Issue Types & Priority */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7">
+              <GrievanceTrendLineChart
+                title="Grievance Trends Over Time"
+                subtitle="Daily lodged vs. resolved grievances"
+                data={trendSeries}
+              />
+            </div>
+            <div className="lg:col-span-5 space-y-6">
               <HorizontalBarList
                 title={t('staff.dashboard.catChartTitle')}
                 subtitle={t('staff.dashboard.catChartSubtitle')}

@@ -6,90 +6,29 @@ import Button from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';
-import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
-import { getMyGrievances } from '../../services/grievanceService';
-import { extractApiError } from '../../services/api';
-import { deriveNotificationsFromGrievances, formatDateTime } from '../../utils/grievanceHelpers';
+import { useCitizenNotifications } from '../../context/NotificationContext';
+import { formatDateTime } from '../../utils/grievanceHelpers';
 import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
 export default function NotificationsPage() {
-  const { user } = useAuth();
   const { language, t } = useLanguage();
-  const storageKey = `jansahay_read_notices_${user?._id || 'anon'}`;
-
-  const [grievances, setGrievances] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    events,
+    readIds,
+    unreadCount,
+    loading,
+    error,
+    markOneRead,
+    markAllRead,
+    refreshNotifications,
+  } = useCitizenNotifications();
   const [filter, setFilter] = useState('all'); // 'all' | 'unread' | 'sla'
-  const [readState, setReadState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return {
-        key: storageKey,
-        ids: saved ? new Set(JSON.parse(saved)) : new Set(),
-      };
-    } catch {
-      return { key: storageKey, ids: new Set() };
-    }
-  });
-
-  const readIds = useMemo(() => {
-    if (readState.key === storageKey) return readState.ids;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? new Set(JSON.parse(saved)) : new Set();
-    } catch {
-      return new Set();
-    }
-  }, [readState, storageKey]);
 
   useEffect(() => {
-    let active = true;
-    getMyGrievances()
-      .then((data) => {
-        if (active) {
-          setGrievances(Array.isArray(data) ? data : []);
-          setError('');
-        }
-      })
-      .catch((err) => {
-        if (active) setError(extractApiError(err, 'Unable to load notifications.'));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const events = useMemo(
-    () => deriveNotificationsFromGrievances(grievances, language),
-    [grievances, language]
-  );
-
-  const persistRead = (nextSet) => {
-    setReadState({ key: storageKey, ids: nextSet });
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...nextSet]));
-    } catch {
-      // ignore storage quota errors
-    }
-  };
-
-  const markAllRead = () => {
-    const next = new Set(events.map((e) => e.id));
-    persistRead(next);
-  };
-
-  const markOneRead = (id) => {
-    if (readIds.has(id)) return;
-    const next = new Set(readIds);
-    next.add(id);
-    persistRead(next);
-  };
+    refreshNotifications();
+  }, [refreshNotifications]);
 
   const visibleEvents = useMemo(() => {
     return events.filter((ev) => {
@@ -99,7 +38,6 @@ export default function NotificationsPage() {
     });
   }, [events, filter, readIds]);
 
-  const unreadCount = events.filter((e) => !readIds.has(e.id)).length;
   const translatedError = translateApiError(error, language);
 
   return (

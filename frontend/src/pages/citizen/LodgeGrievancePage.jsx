@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -8,11 +8,17 @@ import {
   MapPin,
   AlertCircle,
   Sparkles,
+  ImagePlus,
+  Trash2,
+  RefreshCw,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
 import { PriorityBadge, StatusBadge } from '../../components/common/StatusBadge';
+import LocationPickerMap from '../../components/citizen/LocationPickerMap';
+import VoiceRecorder from '../../components/citizen/VoiceRecorder';
 import { useLanguage } from '../../context/LanguageContext';
+import { useCitizenNotifications } from '../../context/NotificationContext';
 import {
   createGrievance,
   analyzeGrievancePreview,
@@ -23,6 +29,7 @@ import { EDITORIAL_EASE, pageTransition } from '../../utils/motion';
 
 export default function LodgeGrievancePage() {
   const { language, t } = useLanguage();
+  const { refreshNotifications } = useCitizenNotifications();
   const [step, setStep] = useState('compose'); // 'compose' | 'analyzing' | 'preview' | 'submitted'
 
   const [title, setTitle] = useState('');
@@ -31,6 +38,11 @@ export default function LodgeGrievancePage() {
   const [coords, setCoords] = useState({ lat: null, lng: null });
   const [locating, setLocating] = useState(false);
   const [locationMsgKey, setLocationMsgKey] = useState('');
+
+  const [photo, setPhoto] = useState(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const photoInputRef = useRef(null);
 
   const [preview, setPreview] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -41,6 +53,51 @@ export default function LodgeGrievancePage() {
 
   const samplePrompts = t('citizen.lodge.samplePrompts');
   const guidanceItems = t('citizen.lodge.guidanceItems');
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    };
+  }, [photoPreviewUrl]);
+
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    const validExt = /\.(jpe?g|png)$/i.test(file.name);
+    if (!validTypes.includes(file.type.toLowerCase()) || !validExt) {
+      setPhotoError('Please select a JPG, JPEG, or PNG image.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Image size must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+
+    setPhotoError('');
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    setPhoto(file);
+    setPhotoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    setPhoto(null);
+    setPhotoPreviewUrl('');
+    setPhotoError('');
+    if (photoInputRef.current) photoInputRef.current.value = '';
+  };
+
+  const handleTranscript = (transcript) => {
+    setDescription((prev) => {
+      const trimmed = prev.trim();
+      return trimmed ? `${trimmed}\n${transcript}` : transcript;
+    });
+  };
 
   const handleCaptureGps = () => {
     if (!navigator.geolocation) {
@@ -150,9 +207,11 @@ export default function LodgeGrievancePage() {
           address,
           ...(coords.lat !== null && coords.lng !== null ? { lat: coords.lat, lng: coords.lng } : {}),
         },
+        photo,
       });
       setSubmittedRecord(result);
       setStep('submitted');
+      refreshNotifications();
     } catch (err) {
       setServerError(extractApiError(err, 'Failed to submit grievance.'));
     } finally {
@@ -166,6 +225,7 @@ export default function LodgeGrievancePage() {
     setAddress('');
     setCoords({ lat: null, lng: null });
     setLocationMsgKey('');
+    handleRemovePhoto();
     setPreview(null);
     setConfirmed(false);
     setSubmittedRecord(null);
@@ -251,14 +311,17 @@ export default function LodgeGrievancePage() {
                 error={fieldErrorKeys.description ? t(fieldErrorKeys.description) : ''}
                 required
               >
-                <textarea
-                  id="grievance-description"
-                  rows={5}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t('citizen.lodge.descPlaceholder')}
-                  className={`${inputBaseClass} resize-y`}
-                />
+                <div className="space-y-3">
+                  <VoiceRecorder onTranscript={handleTranscript} />
+                  <textarea
+                    id="grievance-description"
+                    rows={5}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={t('citizen.lodge.descPlaceholder')}
+                    className={`${inputBaseClass} resize-y`}
+                  />
+                </div>
               </FormField>
 
               <FormField
@@ -310,6 +373,89 @@ export default function LodgeGrievancePage() {
                       ? t('citizen.lodge.coordinatesLabel', { lat: coords.lat, lng: coords.lng })
                       : t(locationMsgKey)}
                   </p>
+                )}
+
+                <div className="mt-3">
+                  <LocationPickerMap
+                    lat={coords.lat}
+                    lng={coords.lng}
+                    onChange={(next) => {
+                      setCoords(next);
+                      setLocationMsgKey('');
+                    }}
+                    onClear={() => {
+                      setCoords({ lat: null, lng: null });
+                      setLocationMsgKey('');
+                    }}
+                  />
+                </div>
+              </FormField>
+
+              <FormField
+                id="grievance-photo"
+                label="Supporting Photograph (Optional)"
+                hint="Upload a clear JPG, JPEG, or PNG photo of the issue (max 5 MB)."
+                error={photoError}
+              >
+                <input
+                  ref={photoInputRef}
+                  id="grievance-photo"
+                  type="file"
+                  accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                  onChange={handlePhotoSelect}
+                  className="hidden"
+                />
+
+                {!photoPreviewUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="w-full border border-dashed border-[#C9C1B2] bg-[#FFFFFF] hover:border-[#713B3B] px-4 py-5 flex flex-col items-center justify-center gap-2 text-xs text-[#585751] transition-colors cursor-pointer"
+                  >
+                    <ImagePlus className="w-5 h-5 text-[#713B3B]" />
+                    <span className="font-medium text-[#242725]">
+                      Click to attach a grievance photo
+                    </span>
+                    <span className="text-[11px] text-[#77766F]">
+                      JPG, JPEG, PNG up to 5 MB
+                    </span>
+                  </button>
+                ) : (
+                  <div className="border border-[#D6CFC2] bg-[#FFFFFF] p-3 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <img
+                      src={photoPreviewUrl}
+                      alt="Grievance attachment preview"
+                      className="w-28 h-20 object-cover border border-[#E8E3D9] shrink-0"
+                    />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <p className="text-xs font-medium text-[#242725] truncate">
+                        {photo?.name}
+                      </p>
+                      <p className="text-[11px] font-mono text-[#77766F]">
+                        {photo ? `${(photo.size / (1024 * 1024)).toFixed(2)} MB` : ''}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => photoInputRef.current?.click()}
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Replace</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRemovePhoto}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </FormField>
 
@@ -478,6 +624,18 @@ export default function LodgeGrievancePage() {
                     {preview.extractedDuration || t('citizen.lodge.durationNotSpecified')}
                   </span>
                 </div>
+                {photoPreviewUrl && (
+                  <div>
+                    <span className="text-xs uppercase tracking-[0.08em] text-[#77766F] block mb-1.5">
+                      Attached Photograph
+                    </span>
+                    <img
+                      src={photoPreviewUrl}
+                      alt="Attached grievance evidence"
+                      className="w-36 h-24 object-cover border border-[#D6CFC2]"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 

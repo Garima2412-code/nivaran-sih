@@ -70,6 +70,26 @@ const grievanceSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    attachments: [
+      {
+        url: { type: String, required: true },
+        filename: { type: String, required: true },
+        originalName: { type: String, default: "" },
+        mimetype: { type: String, required: true },
+        size: { type: Number, required: true },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
+    feedback: {
+      rating: { type: Number, min: 1, max: 5, default: null },
+      comment: { type: String, trim: true, maxlength: 1000, default: "" },
+      submittedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      submittedAt: { type: Date, default: null },
+    },
     statusHistory: [
       {
         status: { type: String },

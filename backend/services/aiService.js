@@ -1,4 +1,5 @@
 const axios = require("axios");
+const ApiError = require("../middleware/apiError");
 
 const AI_BASE_URL =
   process.env.AI_BACKEND_URL || "http://localhost:8000";
@@ -93,4 +94,41 @@ const analyzeGrievance = async (description, location = {}) => {
   }
 };
 
-module.exports = { analyzeGrievance };
+// Forwards a recorded audio buffer to the FastAPI AI transcription endpoint
+// (POST /api/ai/transcribe) and returns { language, language_name, transcript }.
+const transcribeAudio = async (buffer, originalname = "recording.webm", mimetype = "audio/webm") => {
+  const formData = new FormData();
+  const blob = new Blob([buffer], { type: mimetype || "audio/webm" });
+  formData.append("file", blob, originalname || "recording.webm");
+
+  let response;
+  try {
+    response = await fetch(`${AI_BASE_URL}/api/ai/transcribe`, {
+      method: "POST",
+      body: formData,
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (error) {
+    console.error("JanSahay AI transcription request failed:", error.message);
+    throw new ApiError(503, "AI transcription service is currently unavailable.");
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const detail =
+      (typeof data?.detail === "string" && data.detail) ||
+      (typeof data?.message === "string" && data.message) ||
+      "Transcription service failed.";
+    throw new ApiError(response.status, detail);
+  }
+
+  return data;
+};
+
+module.exports = { analyzeGrievance, transcribeAudio };

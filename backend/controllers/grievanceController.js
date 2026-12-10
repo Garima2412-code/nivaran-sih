@@ -1,7 +1,7 @@
 const Grievance = require("../models/Grievance");
 const User = require("../models/User");
 const generateGrievanceId = require("../services/generateGrievanceId");
-const { analyzeGrievance } = require("../services/aiService");
+const { analyzeGrievance, transcribeAudio } = require("../services/aiService");
 const asyncHandler = require("../middleware/asyncHandler");
 const ApiError = require("../middleware/apiError");
 const Department = require("../models/Department");
@@ -69,6 +69,18 @@ const createGrievance = asyncHandler(async (req, res) => {
   const aiResult = await analyzeGrievance(description, location || {});
   const departmentDoc = await resolveDepartmentDoc(aiResult);
 
+  const attachments = req.file
+    ? [
+        {
+          url: `/api/uploads/grievances/${req.file.filename}`,
+          filename: req.file.filename,
+          originalName: req.file.originalname || "",
+          mimetype: req.file.mimetype,
+          size: req.file.size,
+        },
+      ]
+    : [];
+
   const grievance = await Grievance.create({
     grievanceId: generateGrievanceId(),
     citizen: req.user._id,
@@ -81,6 +93,7 @@ const createGrievance = asyncHandler(async (req, res) => {
     duplicateOf: Array.isArray(aiResult.duplicateOf) ? aiResult.duplicateOf : [],
     slaRiskScore: typeof aiResult.slaRiskScore === "number" ? aiResult.slaRiskScore : 0,
     location: location || {},
+    attachments,
     statusHistory: [{ status: "SUBMITTED", changedBy: req.user._id }],
   });
 
@@ -209,6 +222,60 @@ const assignGrievance = asyncHandler(async (req, res) => {
     grievance,
   });
 });
+
+// @route POST /api/grievances/transcribe  (protected)
+// @desc Transcribe a recorded grievance audio clip via the FastAPI AI service
+const transcribeGrievanceAudio = asyncHandler(async (req, res) => {
+  if (!req.file || !req.file.buffer) {
+    throw new ApiError(400, "Please attach an audio recording to transcribe.");
+  }
+
+  const result = await transcribeAudio(
+    req.file.buffer,
+    req.file.originalname,
+    req.file.mimetype
+  );
+
+  res.json(result);
+});
+
+// @route POST /api/grievances/:id/feedback  (citizen owner)
+// @desc Submit 1-5 star rating and optional comment after grievance resolution
+const submitGrievanceFeedback = asyncHandler(async (req, res) => {
+  const { rating, comment } = req.body;
+
+  const grievance = await Grievance.findById(req.params.id);
+  if (!grievance) {
+    throw new ApiError(404, "Grievance not found");
+  }
+
+  if (grievance.citizen.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, "Only the citizen who lodged this grievance can submit feedback.");
+  }
+
+  if (!["RESOLVED", "CLOSED"].includes(grievance.status)) {
+    throw new ApiError(400, "Feedback can only be submitted after a grievance is resolved or closed.");
+  }
+
+  if (grievance.feedback && grievance.feedback.rating != null) {
+    throw new ApiError(409, "Feedback has already been submitted for this grievance.");
+  }
+
+  grievance.feedback = {
+    rating: Number(rating),
+    comment: typeof comment === "string" ? comment.trim() : "",
+    submittedBy: req.user._id,
+    submittedAt: new Date(),
+  };
+
+  await grievance.save();
+
+  res.status(201).json({
+    message: "Feedback submitted successfully",
+    feedback: grievance.feedback,
+  });
+});
+
 module.exports = {
   createGrievance,
   analyzeGrievancePreview,
@@ -217,4 +284,6 @@ module.exports = {
   getAllGrievances,
   updateGrievanceStatus,
   assignGrievance,
+  transcribeGrievanceAudio,
+  submitGrievanceFeedback,
 };
