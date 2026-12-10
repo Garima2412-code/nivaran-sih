@@ -3,12 +3,14 @@ import { hi } from './locales/hi.js';
 import { mr } from './locales/mr.js';
 import { ta } from './locales/ta.js';
 import { te } from './locales/te.js';
+import { bn } from './locales/bn.js';
 
 export const DEFAULT_LANGUAGE = 'en';
 
 export const LANGUAGES = [
   { code: 'en', label: 'English', locale: 'en-IN' },
   { code: 'hi', label: 'हिन्दी', locale: 'hi-IN' },
+  { code: 'bn', label: 'বাংলা (Bengali)', locale: 'bn-IN' },
   { code: 'mr', label: 'मराठी', locale: 'mr-IN' },
   { code: 'ta', label: 'தமிழ்', locale: 'ta-IN' },
   { code: 'te', label: 'తెలుగు', locale: 'te-IN' },
@@ -17,6 +19,7 @@ export const LANGUAGES = [
 export const TRANSLATIONS = {
   en,
   hi,
+  bn,
   mr,
   ta,
   te,

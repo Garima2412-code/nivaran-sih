@@ -67,13 +67,13 @@ export default function LodgeGrievancePage() {
     const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
     const validExt = /\.(jpe?g|png)$/i.test(file.name);
     if (!validTypes.includes(file.type.toLowerCase()) || !validExt) {
-      setPhotoError('Please select a JPG, JPEG, or PNG image.');
+      setPhotoError(t('citizen.lodge.photoInvalidType'));
       e.target.value = '';
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setPhotoError('Image size must be 5 MB or smaller.');
+      setPhotoError(t('citizen.lodge.photoMaxSize'));
       e.target.value = '';
       return;
     }
@@ -393,8 +393,8 @@ export default function LodgeGrievancePage() {
 
               <FormField
                 id="grievance-photo"
-                label="Supporting Photograph (Optional)"
-                hint="Upload a clear JPG, JPEG, or PNG photo of the issue (max 5 MB)."
+                label={t('citizen.lodge.photoLabel')}
+                hint={t('citizen.lodge.photoHint')}
                 error={photoError}
               >
                 <input
@@ -414,17 +414,17 @@ export default function LodgeGrievancePage() {
                   >
                     <ImagePlus className="w-5 h-5 text-[#713B3B]" />
                     <span className="font-medium text-[#242725]">
-                      Click to attach a grievance photo
+                      {t('citizen.lodge.photoDropCta')}
                     </span>
                     <span className="text-[11px] text-[#77766F]">
-                      JPG, JPEG, PNG up to 5 MB
+                      {t('citizen.lodge.photoFormatsHint')}
                     </span>
                   </button>
                 ) : (
                   <div className="border border-[#D6CFC2] bg-[#FFFFFF] p-3 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <img
                       src={photoPreviewUrl}
-                      alt="Grievance attachment preview"
+                      alt={t('citizen.lodge.photoAttachedLabel')}
                       className="w-28 h-20 object-cover border border-[#E8E3D9] shrink-0"
                     />
                     <div className="flex-1 min-w-0 space-y-1">
@@ -442,7 +442,7 @@ export default function LodgeGrievancePage() {
                           onClick={() => photoInputRef.current?.click()}
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Replace</span>
+                          <span>{t('citizen.lodge.photoReplace')}</span>
                         </Button>
                         <Button
                           type="button"
@@ -451,7 +451,7 @@ export default function LodgeGrievancePage() {
                           onClick={handleRemovePhoto}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Remove</span>
+                          <span>{t('citizen.lodge.photoRemove')}</span>
                         </Button>
                       </div>
                     </div>
@@ -627,11 +627,11 @@ export default function LodgeGrievancePage() {
                 {photoPreviewUrl && (
                   <div>
                     <span className="text-xs uppercase tracking-[0.08em] text-[#77766F] block mb-1.5">
-                      Attached Photograph
+                      {t('citizen.lodge.photoAttachedLabel')}
                     </span>
                     <img
                       src={photoPreviewUrl}
-                      alt="Attached grievance evidence"
+                      alt={t('citizen.lodge.photoAttachedLabel')}
                       className="w-36 h-24 object-cover border border-[#D6CFC2]"
                     />
                   </div>

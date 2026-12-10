@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Trash2, Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react';
 import Button from '../common/Button';
+import { useLanguage } from '../../context/LanguageContext';
 import { transcribeGrievanceAudio } from '../../services/grievanceService';
 import { extractApiError } from '../../services/api';
 
@@ -11,6 +12,7 @@ function formatDuration(seconds) {
 }
 
 export default function VoiceRecorder({ onTranscript }) {
+  const { t } = useLanguage();
   const isSupported =
     typeof window !== 'undefined' &&
     typeof window.MediaRecorder !== 'undefined' &&
@@ -55,7 +57,7 @@ export default function VoiceRecorder({ onTranscript }) {
     setError('');
     setSuccessMsg('');
     if (!isSupported) {
-      setError('Voice recording is not supported in this browser.');
+      setError(t('citizen.lodge.voiceUnsupported'));
       return;
     }
 
@@ -94,7 +96,7 @@ export default function VoiceRecorder({ onTranscript }) {
         const blob = new Blob(chunksRef.current, { type: mimeType });
         chunksRef.current = [];
         if (blob.size === 0) {
-          setError('Recorded audio was empty. Please try again.');
+          setError(t('citizen.lodge.voiceEmptyAudio'));
           setStatus('idle');
           return;
         }
@@ -107,7 +109,7 @@ export default function VoiceRecorder({ onTranscript }) {
       recorder.onerror = () => {
         clearTimer();
         stopStream();
-        setError('Recording failed due to an audio device error.');
+        setError(t('citizen.lodge.voiceDeviceError'));
         setStatus('idle');
       };
 
@@ -122,11 +124,11 @@ export default function VoiceRecorder({ onTranscript }) {
     } catch (err) {
       stopStream();
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        setError('Microphone permission was denied. Please allow microphone access to record.');
+        setError(t('citizen.lodge.voicePermDenied'));
       } else if (err?.name === 'NotFoundError') {
-        setError('No microphone device was detected.');
+        setError(t('citizen.lodge.voiceNoMic'));
       } else {
-        setError('Unable to start microphone recording.');
+        setError(t('citizen.lodge.voiceStartFailed'));
       }
       setStatus('idle');
     }
@@ -171,19 +173,19 @@ export default function VoiceRecorder({ onTranscript }) {
       const result = await transcribeGrievanceAudio(audioBlob, `grievance-voice.${ext}`);
       const transcript = (result?.transcript || '').trim();
       if (!transcript) {
-        setError('Transcription returned empty text. Please speak clearly and try again.');
+        setError(t('citizen.lodge.voiceEmptyTranscript'));
         setStatus('recorded');
         return;
       }
       onTranscript?.(transcript, result);
       setSuccessMsg(
         result?.language_name
-          ? `Transcribed (${result.language_name}) into description. You can edit it below.`
-          : 'Transcribed into description. You can edit it below.'
+          ? t('citizen.lodge.voiceSuccessWithLang', { lang: result.language_name })
+          : t('citizen.lodge.voiceSuccess')
       );
       setStatus('recorded');
     } catch (err) {
-      setError(extractApiError(err, 'Failed to transcribe recording.'));
+      setError(extractApiError(err, t('citizen.lodge.voiceFailed')));
       setStatus('recorded');
     }
   };
@@ -194,17 +196,17 @@ export default function VoiceRecorder({ onTranscript }) {
         <div className="flex items-center gap-2 text-xs">
           <Mic className="w-3.5 h-3.5 text-[#713B3B]" />
           <span className="font-semibold uppercase tracking-[0.08em] text-[#242725]">
-            Voice Input
+            {t('citizen.lodge.voiceTitle')}
           </span>
           {status === 'recording' && (
             <span className="inline-flex items-center gap-1.5 font-mono text-[#713B3B] font-semibold">
               <span className="w-2 h-2 rounded-full bg-[#713B3B] animate-pulse" />
-              Recording {formatDuration(duration)}
+              {t('citizen.lodge.voiceRecording', { duration: formatDuration(duration) })}
             </span>
           )}
           {status === 'recorded' && (
             <span className="font-mono text-[#585751]">
-              Captured ({formatDuration(duration)})
+              {t('citizen.lodge.voiceCaptured', { duration: formatDuration(duration) })}
             </span>
           )}
         </div>
@@ -219,7 +221,7 @@ export default function VoiceRecorder({ onTranscript }) {
               disabled={!isSupported}
             >
               <Mic className="w-3.5 h-3.5" />
-              <span>Record Voice</span>
+              <span>{t('citizen.lodge.voiceRecord')}</span>
             </Button>
           )}
 
@@ -227,11 +229,11 @@ export default function VoiceRecorder({ onTranscript }) {
             <>
               <Button type="button" variant="primary" size="sm" onClick={handleStop}>
                 <Square className="w-3.5 h-3.5" />
-                <span>Stop</span>
+                <span>{t('citizen.lodge.voiceStop')}</span>
               </Button>
               <Button type="button" variant="outline" size="sm" onClick={handleCancel}>
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Cancel</span>
+                <span>{t('citizen.lodge.voiceCancel')}</span>
               </Button>
             </>
           )}
@@ -246,7 +248,11 @@ export default function VoiceRecorder({ onTranscript }) {
                 onClick={handleTranscribe}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{status === 'transcribing' ? 'Transcribing...' : 'Transcribe'}</span>
+                <span>
+                  {status === 'transcribing'
+                    ? t('citizen.lodge.voiceTranscribing')
+                    : t('citizen.lodge.voiceTranscribe')}
+                </span>
               </Button>
               <Button
                 type="button"
@@ -256,7 +262,7 @@ export default function VoiceRecorder({ onTranscript }) {
                 disabled={status === 'transcribing'}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Discard</span>
+                <span>{t('citizen.lodge.voiceDiscard')}</span>
               </Button>
             </>
           )}
@@ -265,7 +271,7 @@ export default function VoiceRecorder({ onTranscript }) {
 
       {!isSupported && (
         <p className="text-xs text-[#77766F]">
-          Audio recording is unavailable in this browser. You can type your grievance directly.
+          {t('citizen.lodge.voiceUnsupported')}
         </p>
       )}
 

@@ -102,7 +102,7 @@ export default function GrievanceDetailPage() {
     setFeedbackSuccess('');
 
     if (rating < 1 || rating > 5) {
-      setFeedbackError('Please select a rating from 1 to 5 stars.');
+      setFeedbackError(t('citizen.detail.feedbackSelectRatingError'));
       return;
     }
 
@@ -113,9 +113,9 @@ export default function GrievanceDetailPage() {
         comment: feedbackComment,
       });
       setGrievance((prev) => (prev ? { ...prev, feedback: res.feedback } : prev));
-      setFeedbackSuccess('Thank you! Your feedback has been recorded.');
+      setFeedbackSuccess(t('citizen.detail.feedbackSuccessMsg'));
     } catch (err) {
-      setFeedbackError(extractApiError(err, 'Failed to submit feedback.'));
+      setFeedbackError(extractApiError(err, t('citizen.detail.feedbackSubmitFailed')));
     } finally {
       setSubmittingFeedback(false);
     }
@@ -196,10 +196,10 @@ export default function GrievanceDetailPage() {
             </div>
             <div className="p-4">
   <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-    Assigned Officer
+    {t('citizen.detail.assignedOfficerLabel')}
   </p>
   <p className="text-sm font-medium text-[#713B3B] mt-1">
-    {grievance.assignedTo?.name || 'Not yet assigned'}
+    {grievance.assignedTo?.name || t('citizen.detail.notYetAssigned')}
   </p>
 </div>
             <div className="p-4">
@@ -240,7 +240,7 @@ export default function GrievanceDetailPage() {
                   <div className="flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-[#713B3B]" />
                     <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                      Attached Photograph
+                      {t('citizen.detail.attachedPhotoHeading')}
                     </h2>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -254,13 +254,13 @@ export default function GrievanceDetailPage() {
                       >
                         <img
                           src={att.url}
-                          alt={att.originalName || `Grievance evidence ${idx + 1}`}
+                          alt={att.originalName || `${t('citizen.detail.attachedPhotoHeading')} ${idx + 1}`}
                           className="w-full h-48 object-cover group-hover:opacity-95 transition-opacity"
                         />
                         <div className="px-3 py-2 text-[11px] font-mono text-[#585751] flex items-center justify-between gap-2 border-t border-[#E8E3D9]">
                           <span className="truncate">{att.originalName || att.filename}</span>
                           <span className="shrink-0 text-[#713B3B] group-hover:underline">
-                            Open
+                            {t('citizen.detail.openPhoto')}
                           </span>
                         </div>
                       </a>
@@ -277,7 +277,7 @@ export default function GrievanceDetailPage() {
                       <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-[#713B3B]" />
                         <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                          Pinned Grievance Location
+                          {t('citizen.detail.pinnedLocationHeading')}
                         </h2>
                       </div>
                       <span className="text-xs font-mono text-[#585751]">
@@ -477,14 +477,16 @@ export default function GrievanceDetailPage() {
                       )}
                       {grievance.feedback.submittedAt && (
                         <p className="text-[11px] font-mono text-[#77766F]">
-                          Submitted on {formatDateTime(grievance.feedback.submittedAt, language)}
+                          {t('citizen.detail.feedbackSubmittedOn', {
+                            date: formatDateTime(grievance.feedback.submittedAt, language),
+                          })}
                         </p>
                       )}
                     </div>
                   ) : !isStaff && isOwner ? (
                     <form onSubmit={handleFeedbackSubmit} className="space-y-4">
                       <p className="text-xs text-[#585751]">
-                        How satisfied are you with the resolution of this grievance?
+                        {t('citizen.detail.feedbackPrompt')}
                       </p>
 
                       {feedbackError && (
@@ -499,9 +501,9 @@ export default function GrievanceDetailPage() {
 
                       <div>
                         <span className="block text-xs font-medium text-[#242725] mb-2">
-                          Rating <span className="text-[#713B3B]">*</span>
+                          {t('citizen.detail.feedbackRatingLabel')} <span className="text-[#713B3B]">*</span>
                         </span>
-                        <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Star rating">
+                        <div className="flex items-center gap-1.5" role="radiogroup" aria-label={t('citizen.detail.feedbackRatingLabel')}>
                           {[1, 2, 3, 4, 5].map((star) => {
                             const active = star <= (hoverRating || rating);
                             return (
@@ -511,7 +513,7 @@ export default function GrievanceDetailPage() {
                                 onClick={() => setRating(star)}
                                 onMouseEnter={() => setHoverRating(star)}
                                 onMouseLeave={() => setHoverRating(0)}
-                                aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                                aria-label={`${star} / 5`}
                                 aria-checked={rating === star}
                                 role="radio"
                                 className="p-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#713B3B]"
@@ -536,8 +538,8 @@ export default function GrievanceDetailPage() {
 
                       <FormField
                         id="citizen-feedback-comment"
-                        label="Comments (Optional)"
-                        hint="Share any additional feedback about the resolution quality or timeline."
+                        label={t('citizen.detail.feedbackCommentLabel')}
+                        hint={t('citizen.detail.feedbackCommentHint')}
                       >
                         <textarea
                           id="citizen-feedback-comment"
@@ -545,7 +547,7 @@ export default function GrievanceDetailPage() {
                           maxLength={1000}
                           value={feedbackComment}
                           onChange={(e) => setFeedbackComment(e.target.value)}
-                          placeholder="Write your feedback here..."
+                          placeholder={t('citizen.detail.feedbackCommentPlaceholder')}
                           className={inputBaseClass}
                         />
                       </FormField>
@@ -556,12 +558,14 @@ export default function GrievanceDetailPage() {
                         size="md"
                         loading={submittingFeedback}
                       >
-                        {submittingFeedback ? 'Submitting Feedback...' : 'Submit Feedback'}
+                        {submittingFeedback
+                          ? t('citizen.detail.feedbackSubmittingBtn')
+                          : t('citizen.detail.feedbackSubmitBtn')}
                       </Button>
                     </form>
                   ) : (
                     <p className="text-xs text-[#585751]">
-                      No citizen feedback has been submitted for this resolved grievance yet.
+                      {t('citizen.detail.feedbackNoneYet')}
                     </p>
                   )}
                 </section>

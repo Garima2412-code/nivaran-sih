@@ -73,7 +73,7 @@ export default function NotificationBellDropdown({ variant = 'light' }) {
                 {t('workspace.citizenLinks.notifications')}
               </p>
               <p className="text-[11px] font-mono text-[#585751]">
-                {unreadCount} unread
+                {t('citizen.notifications.unreadCount', { count: unreadCount })}
               </p>
             </div>
             {unreadCount > 0 && (
@@ -83,17 +83,17 @@ export default function NotificationBellDropdown({ variant = 'light' }) {
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-[#713B3B] hover:underline cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Mark all read</span>
+                <span>{t('citizen.notifications.markAllReadShort')}</span>
               </button>
             )}
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-[#E8E3D9]">
             {loading ? (
-              <p className="p-4 text-xs text-[#585751]">Loading notifications...</p>
+              <p className="p-4 text-xs text-[#585751]">{t('citizen.notifications.loadingShort')}</p>
             ) : recentEvents.length === 0 ? (
               <p className="p-6 text-xs text-[#585751] text-center">
-                No grievance notifications yet.
+                {t('citizen.notifications.emptyShort')}
               </p>
             ) : (
               recentEvents.map((ev) => {
@@ -118,7 +118,7 @@ export default function NotificationBellDropdown({ variant = 'light' }) {
                         </span>
                         {ev.type === 'sla' && (
                           <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-[#713B3B]/10 text-[#713B3B]">
-                            SLA
+                            {t('citizen.notifications.slaTag')}
                           </span>
                         )}
                       </div>
@@ -151,7 +151,7 @@ export default function NotificationBellDropdown({ variant = 'light' }) {
                           onClick={() => markOneRead(ev.id)}
                           className="text-[11px] text-[#713B3B] hover:underline cursor-pointer"
                         >
-                          Mark as read
+                          {t('citizen.notifications.markOneRead')}
                         </button>
                       </div>
                     )}
@@ -167,7 +167,7 @@ export default function NotificationBellDropdown({ variant = 'light' }) {
               onClick={() => setOpen(false)}
               className="text-xs font-semibold text-[#713B3B] hover:underline inline-flex items-center gap-1"
             >
-              <span>View all notifications</span>
+              <span>{t('citizen.notifications.viewAll')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
