@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const DEFAULT_CENTER = [20.5937, 78.9629]; // India center fallback
 const DEFAULT_ZOOM = 5;
@@ -22,6 +23,7 @@ export default function LocationPickerMap({
   readOnly = false,
   height = '240px',
 }) {
+  const { t } = useLanguage();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -135,7 +137,7 @@ export default function LocationPickerMap({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-[#585751]">
-              <span className="font-mono uppercase">Lat</span>
+              <span className="font-mono uppercase">{t('citizen.lodge.mapLat')}</span>
               <input
                 type="number"
                 step="any"
@@ -148,7 +150,7 @@ export default function LocationPickerMap({
               />
             </label>
             <label className="flex items-center gap-1.5 text-[#585751]">
-              <span className="font-mono uppercase">Lng</span>
+              <span className="font-mono uppercase">{t('citizen.lodge.mapLng')}</span>
               <input
                 type="number"
                 step="any"
@@ -170,12 +172,12 @@ export default function LocationPickerMap({
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#713B3B] hover:underline cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>Clear pin</span>
+                <span>{t('citizen.lodge.mapClearPin')}</span>
               </button>
             ) : (
               <span className="inline-flex items-center gap-1 text-[#77766F]">
                 <MapPin className="w-3.5 h-3.5" />
-                <span>Click on the map to pin the issue location</span>
+                <span>{t('citizen.lodge.mapClickHint')}</span>
               </span>
             )}
           </div>

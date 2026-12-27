@@ -7,10 +7,15 @@ const { recalculateSlaRisk } = require("../services/slaService");
 const getAtRiskGrievances = asyncHandler(async (req, res) => {
   const threshold = parseFloat(req.query.threshold) || 0.7;
 
-  const grievances = await Grievance.find({
+  const filter = {
     status: { $in: ["SUBMITTED", "ASSIGNED", "IN_PROGRESS"] },
     slaRiskScore: { $gte: threshold },
-  })
+  };
+  if (req.user.role === "department_head" && req.user.department) {
+    filter.department = req.user.department;
+  }
+
+  const grievances = await Grievance.find(filter)
     .populate("department", "name category slaHours")
     .populate("citizen", "name email")
     .sort({ slaRiskScore: -1 });

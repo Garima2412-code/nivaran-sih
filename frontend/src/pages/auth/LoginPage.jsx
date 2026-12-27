@@ -27,9 +27,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      const target =
-        location.state?.from ||
-        (user.role === 'citizen' ? '/citizen' : '/staff');
+      const roleHome =
+        user.role === 'citizen'
+          ? '/citizen'
+          : user.role === 'department_head'
+          ? '/department'
+          : '/staff';
+      const target = location.state?.from || roleHome;
       navigate(target, { replace: true });
     }
   }, [isAuthenticated, user, navigate, location.state]);
@@ -67,7 +71,12 @@ export default function LoginPage() {
       return;
     }
 
-    const fallback = result.user.role === 'citizen' ? '/citizen' : '/staff';
+    const fallback =
+      result.user.role === 'citizen'
+        ? '/citizen'
+        : result.user.role === 'department_head'
+        ? '/department'
+        : '/staff';
     navigate(location.state?.from || fallback, { replace: true });
   };
 

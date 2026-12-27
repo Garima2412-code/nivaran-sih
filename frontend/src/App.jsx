@@ -34,6 +34,15 @@ import NotificationsPage from './pages/citizen/NotificationsPage';
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffGrievancesPage from './pages/staff/StaffGrievancesPage';
 import StaffDepartmentsPage from './pages/staff/StaffDepartmentsPage';
+import AdminDepartmentHeadsPage from './pages/staff/AdminDepartmentHeadsPage';
+
+import DepartmentDashboard from './pages/department/DepartmentDashboard';
+import DepartmentComplaintsPage from './pages/department/DepartmentComplaintsPage';
+import DepartmentAnalyticsPage from './pages/department/DepartmentAnalyticsPage';
+import DepartmentMapPage from './pages/department/DepartmentMapPage';
+import DepartmentUpdatesPage from './pages/department/DepartmentUpdatesPage';
+import DepartmentNotificationsPage from './pages/department/DepartmentNotificationsPage';
+import DepartmentProfilePage from './pages/department/DepartmentProfilePage';
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -68,7 +77,7 @@ function AnimatedRoutes() {
           <Route path="notifications" element={<NotificationsPage />} />
         </Route>
 
-        {/* Officer & Admin Workspace */}
+        {/* Admin Workspace */}
         <Route
           path="/staff"
           element={
@@ -81,6 +90,29 @@ function AnimatedRoutes() {
           <Route path="grievances" element={<StaffGrievancesPage />} />
           <Route path="grievances/:id" element={<GrievanceDetailPage />} />
           <Route path="departments" element={<StaffDepartmentsPage />} />
+          <Route path="department-heads" element={<AdminDepartmentHeadsPage />} />
+        </Route>
+
+        {/* Department Head Workspace */}
+        <Route
+          path="/department"
+          element={
+            <ProtectedRoute allowedRoles={['department_head']}>
+              <WorkspaceLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<DepartmentDashboard />} />
+          <Route path="complaints" element={<DepartmentComplaintsPage mode="all" />} />
+          <Route path="pending" element={<DepartmentComplaintsPage mode="pending" />} />
+          <Route path="high-priority" element={<DepartmentComplaintsPage mode="high-priority" />} />
+          <Route path="resolved" element={<DepartmentComplaintsPage mode="resolved" />} />
+          <Route path="grievances/:id" element={<GrievanceDetailPage />} />
+          <Route path="analytics" element={<DepartmentAnalyticsPage />} />
+          <Route path="map" element={<DepartmentMapPage />} />
+          <Route path="updates" element={<DepartmentUpdatesPage />} />
+          <Route path="notifications" element={<DepartmentNotificationsPage />} />
+          <Route path="profile" element={<DepartmentProfilePage />} />
         </Route>
 
         {/* Fallback */}

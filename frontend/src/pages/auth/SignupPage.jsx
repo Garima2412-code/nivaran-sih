@@ -27,7 +27,13 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(user.role === 'citizen' ? '/citizen' : '/staff', { replace: true });
+      const target =
+        user.role === 'citizen'
+          ? '/citizen'
+          : user.role === 'department_head'
+          ? '/department'
+          : '/staff';
+      navigate(target, { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 

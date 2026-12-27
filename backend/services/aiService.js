@@ -1,3 +1,4 @@
+const fs = require("fs");
 const axios = require("axios");
 const ApiError = require("../middleware/apiError");
 
@@ -127,4 +128,144 @@ const transcribeAudio = async (buffer, originalname = "recording.webm", mimetype
   return data;
 };
 
-module.exports = { analyzeGrievance, transcribeAudio };
+// Forwards an uploaded grievance photo to FastAPI (/api/ai/verify-image).
+// Never throws on AI service errors so citizen grievance submission is never blocked.
+const verifyGrievanceImage = async ({
+  filePath,
+  originalname = "photo.jpg",
+  mimetype = "image/jpeg",
+  category = "Uncategorized",
+  description = "",
+  existingHashes = [],
+}) => {
+  const buildFallback = (reason) => ({
+    imageHash: "",
+    fileHash: "",
+    verification: {
+      status: "Needs Review",
+      summary: "Automated image verification is currently unavailable; flagged for manual staff review.",
+      reasons: [reason],
+      relevance: {
+        status: "uncertain",
+        confidence: 0,
+        reason,
+        detectedScene: null,
+      },
+      duplicate: {
+        isDuplicate: false,
+        matchedGrievanceId: null,
+        matchedGrievanceRef: null,
+        similarityScore: 0,
+        hammingDistance: null,
+      },
+      authenticity: {
+        assessment: "uncertain_signals",
+        isUncertain: true,
+        disclaimer:
+          "Automated authenticity checks are uncertain estimates, not definitive proof of manipulation or AI generation.",
+        note: "Authenticity could not be evaluated because the AI verification service was unavailable.",
+        signals: [],
+      },
+      metadata: {
+        hasExif: false,
+        captureDate: null,
+        gps: { lat: null, lng: null },
+        cameraMake: null,
+        cameraModel: null,
+        software: null,
+        width: null,
+        height: null,
+        format: null,
+        note: "Metadata not checked because the AI verification service was unavailable.",
+      },
+      engineUsed: "unavailable-fallback",
+      checkedAt: new Date(),
+    },
+  });
+
+  try {
+    const buffer = await fs.promises.readFile(filePath);
+    const formData = new FormData();
+    const blob = new Blob([buffer], { type: mimetype || "image/jpeg" });
+    formData.append("file", blob, originalname || "photo.jpg");
+    formData.append("category", category || "Uncategorized");
+    formData.append("description", description || "");
+    formData.append("existing_hashes", JSON.stringify(existingHashes || []));
+
+    const response = await fetch(`${AI_BASE_URL}/api/ai/verify-image`, {
+      method: "POST",
+      body: formData,
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => "");
+      console.warn(
+        `JanSahay AI image verification returned ${response.status}: ${errText}`
+      );
+      return buildFallback("AI image verification service returned an error.");
+    }
+
+    const data = await response.json();
+    const rel = data.relevance || {};
+    const dup = data.duplicate || {};
+    const auth = data.authenticity || {};
+    const meta = data.metadata || {};
+
+    return {
+      imageHash: dup.image_hash || "",
+      fileHash: dup.file_hash || "",
+      verification: {
+        status: data.status || "Needs Review",
+        summary: data.summary || "",
+        reasons: Array.isArray(data.reasons) ? data.reasons : [],
+        relevance: {
+          status: rel.status || "uncertain",
+          confidence: typeof rel.confidence === "number" ? rel.confidence : 0,
+          reason: rel.reason || "",
+          detectedScene: rel.detected_scene ?? null,
+        },
+        duplicate: {
+          isDuplicate: Boolean(dup.is_duplicate),
+          matchedGrievanceId: dup.matched_grievance_id ?? null,
+          matchedGrievanceRef: dup.matched_grievance_ref ?? null,
+          similarityScore:
+            typeof dup.similarity_score === "number" ? dup.similarity_score : 0,
+          hammingDistance:
+            typeof dup.hamming_distance === "number" ? dup.hamming_distance : null,
+        },
+        authenticity: {
+          assessment: auth.assessment || "uncertain_signals",
+          isUncertain: auth.is_uncertain !== false,
+          disclaimer:
+            auth.disclaimer ||
+            "Automated authenticity checks are uncertain estimates, not definitive proof of manipulation or AI generation.",
+          note: auth.note || "",
+          signals: Array.isArray(auth.signals) ? auth.signals : [],
+        },
+        metadata: {
+          hasExif: Boolean(meta.has_exif),
+          captureDate: meta.capture_date ?? null,
+          gps: {
+            lat: typeof meta.gps?.lat === "number" ? meta.gps.lat : null,
+            lng: typeof meta.gps?.lng === "number" ? meta.gps.lng : null,
+          },
+          cameraMake: meta.camera_make ?? null,
+          cameraModel: meta.camera_model ?? null,
+          software: meta.software ?? null,
+          width: typeof meta.width === "number" ? meta.width : null,
+          height: typeof meta.height === "number" ? meta.height : null,
+          format: meta.format ?? null,
+          note: meta.note || "",
+        },
+        engineUsed: data.engine_used || "",
+        checkedAt: data.checked_at ? new Date(data.checked_at) : new Date(),
+      },
+    };
+  } catch (error) {
+    console.warn("JanSahay AI image verification failed, using fallback:", error.message);
+    return buildFallback("AI image verification service was unavailable at submission time.");
+  }
+};
+
+module.exports = { analyzeGrievance, transcribeAudio, verifyGrievanceImage };

@@ -336,13 +336,13 @@ export default function StaffDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#D6CFC2] bg-[#FAF8F4] px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#585751] mr-1">
-                Period:
+                {t('staff.dashboard.periodLabel')}
               </span>
               {[
-                { key: 'all', label: 'All Time' },
-                { key: '7d', label: 'Last 7 Days' },
-                { key: '30d', label: 'Last 30 Days' },
-                { key: '90d', label: 'Last 90 Days' },
+                { key: 'all', label: t('staff.dashboard.periodAll') },
+                { key: '7d', label: t('staff.dashboard.period7d') },
+                { key: '30d', label: t('staff.dashboard.period30d') },
+                { key: '90d', label: t('staff.dashboard.period90d') },
               ].map((opt) => (
                 <button
                   key={opt.key}
@@ -360,11 +360,11 @@ export default function StaffDashboard() {
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[#585751]">
               <span>
-                Within SLA:{' '}
+                {t('staff.dashboard.withinSlaLabel')}{' '}
                 <strong className="text-[#2E5945]">{metrics.withinSlaRate}%</strong>
               </span>
               <span>
-                Avg SLA Risk:{' '}
+                {t('staff.dashboard.avgSlaRiskLabel')}{' '}
                 <strong className="text-[#713B3B]">{metrics.avgSlaRisk}%</strong>
               </span>
             </div>
@@ -381,8 +381,8 @@ export default function StaffDashboard() {
             </div>
             <div className="lg:col-span-5">
               <StatusPieChart
-                title="Grievance Status Distribution"
-                subtitle="Breakdown across lifecycle stages"
+                title={t('staff.dashboard.statusChartTitle')}
+                subtitle={t('staff.dashboard.statusChartSubtitle')}
                 data={statusDistribution}
               />
             </div>
@@ -392,8 +392,8 @@ export default function StaffDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7">
               <GrievanceTrendLineChart
-                title="Grievance Trends Over Time"
-                subtitle="Daily lodged vs. resolved grievances"
+                title={t('staff.dashboard.trendChartTitle')}
+                subtitle={t('staff.dashboard.trendChartSubtitle')}
                 data={trendSeries}
               />
             </div>

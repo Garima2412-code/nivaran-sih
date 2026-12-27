@@ -19,13 +19,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
     background-color: var(--ivory);
     color: var(--ink);
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
     background-color: var(--ivory);
     color: var(--ink);
     overflow-x: hidden;
@@ -34,12 +34,12 @@
   }
 
   h1, h2, h3, h4, .font-heading {
-    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    font-family: 'DM Sans', 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
 
   .font-editorial {
-    font-family: 'DM Serif Display', Georgia, serif;
+    font-family: 'DM Serif Display', 'Noto Sans Bengali', Georgia, serif;
     letter-spacing: -0.01em;
   }
 
@@ -75,5 +75,69 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* Print layout for A4 grievance reports and detail sheets */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  main,
+  .max-w-6xl {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 10px !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  th,
+  td {
+    border: 1px solid #d6cfc2 !important;
+    padding: 5px 6px !important;
+    word-break: break-word;
   }
 }

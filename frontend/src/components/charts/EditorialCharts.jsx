@@ -235,7 +235,7 @@ export function GrievanceTrendLineChart({ title, subtitle, data = [] }) {
               <Line
                 type="monotone"
                 dataKey="lodged"
-                name="Lodged"
+                name={t('staff.dashboard.trendLodged')}
                 stroke="#713B3B"
                 strokeWidth={2}
                 dot={{ r: 3 }}
@@ -244,7 +244,7 @@ export function GrievanceTrendLineChart({ title, subtitle, data = [] }) {
               <Line
                 type="monotone"
                 dataKey="resolved"
-                name="Resolved / Closed"
+                name={t('staff.dashboard.trendResolved')}
                 stroke="#2E5945"
                 strokeWidth={2}
                 dot={{ r: 3 }}

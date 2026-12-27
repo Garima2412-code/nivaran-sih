@@ -50,3 +50,43 @@ export function SlaRiskIndicator({ score = 0 }) {
     </div>
   );
 }
+
+const IMAGE_VERIFICATION_META = {
+  Verified: {
+    bg: 'bg-[#3B5E4B]/10',
+    text: 'text-[#3B5E4B]',
+    border: 'border-[#3B5E4B]/30',
+    dot: 'bg-[#3B5E4B]',
+  },
+  'Needs Review': {
+    bg: 'bg-[#C4964E]/15',
+    text: 'text-[#7A531E]',
+    border: 'border-[#C4964E]/45',
+    dot: 'bg-[#9A6B2F]',
+  },
+  'Potentially Irrelevant': {
+    bg: 'bg-[#713B3B]/10',
+    text: 'text-[#713B3B]',
+    border: 'border-[#713B3B]/35',
+    dot: 'bg-[#713B3B]',
+  },
+  Unverified: {
+    bg: 'bg-[#E8E3D9]/60',
+    text: 'text-[#585751]',
+    border: 'border-[#D6CFC2]',
+    dot: 'bg-[#77766F]',
+  },
+};
+
+export function ImageVerificationBadge({ status }) {
+  const key = IMAGE_VERIFICATION_META[status] ? status : 'Unverified';
+  const meta = IMAGE_VERIFICATION_META[key];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] border rounded-[2px] ${meta.bg} ${meta.text} ${meta.border}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-[1px] ${meta.dot}`} aria-hidden="true" />
+      <span>{key}</span>
+    </span>
+  );
+}

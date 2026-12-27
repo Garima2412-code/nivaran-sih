@@ -1,6 +1,7 @@
 import api from './api';
-export async function analyzeGrievancePreview({ description, location }) {
+export async function analyzeGrievancePreview({ title, description, location }) {
   const { data } = await api.post('/api/grievances/analyze', {
+    ...(title && title.trim() ? { title: title.trim() } : {}),
     description: description.trim(),
     location: location || {},
   });
@@ -67,21 +68,39 @@ export async function getAllGrievances(filters = {}) {
   if (filters.status) params.status = filters.status;
   if (filters.department) params.department = filters.department;
   if (filters.priority) params.priority = filters.priority;
+  if (filters.imageStatus) params.imageStatus = filters.imageStatus;
   const { data } = await api.get('/api/grievances', { params });
   return data;
 }
 
-export async function updateGrievanceStatus(id, { status, resolutionNote }) {
+export async function updateGrievanceStatus(
+  id,
+  { status, resolutionNote, progressRemark, actionsTaken }
+) {
   const payload = { status };
   if (resolutionNote && resolutionNote.trim()) {
     payload.resolutionNote = resolutionNote.trim();
   }
+  if (progressRemark && progressRemark.trim()) {
+    payload.progressRemark = progressRemark.trim();
+  }
+  if (actionsTaken && actionsTaken.trim()) {
+    payload.actionsTaken = actionsTaken.trim();
+  }
   const { data } = await api.patch(`/api/grievances/${id}/status`, payload);
   return data;
 }
-export async function assignGrievance(id, assignedTo) {
+
+export async function addGrievanceRemark(id, { remark, actionsTaken }) {
+  const payload = {};
+  if (remark && remark.trim()) payload.remark = remark.trim();
+  if (actionsTaken && actionsTaken.trim()) payload.actionsTaken = actionsTaken.trim();
+  const { data } = await api.post(`/api/grievances/${id}/remarks`, payload);
+  return data;
+}
+export async function assignGrievance(id, departmentId) {
   const { data } = await api.patch(`/api/grievances/${id}/assign`, {
-    assignedTo,
+    departmentId,
   });
   return data;
 }

@@ -25,9 +25,20 @@ const updateStatusValidator = [
 ];
 const assignGrievanceValidator = [
   param("id").isMongoId().withMessage("Invalid grievance ID"),
-  body("assignedTo")
+  body("departmentId")
+    .optional()
     .isMongoId()
-    .withMessage("A valid officer ID is required"),
+    .withMessage("A valid department ID is required"),
+  body("department")
+    .optional()
+    .isMongoId()
+    .withMessage("A valid department ID is required"),
+  body().custom((value) => {
+    if (!value?.departmentId && !value?.department) {
+      throw new Error("A valid department ID is required");
+    }
+    return true;
+  }),
 ];
 
 const getGrievanceValidator = [

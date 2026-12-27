@@ -67,45 +67,44 @@ def _extract_issue(sub_category: str) -> str:
 
 _FALLBACK_RULES = [
     # (regex, sub_category, base_priority, base_confidence)
-    (r"pothole", "Pothole", "HIGH", 0.75),
-    (r"footpath", "Footpath Damage", "MEDIUM", 0.7),
-    (r"road.*(obstruct|block)|obstruct.*road", "Road Obstruction", "MEDIUM", 0.65),
-    (r"road (is )?damag|broken road|cracked road", "Damaged Road", "MEDIUM", 0.7),
+    (r"pothole|pot\s*hole", "Pothole", "HIGH", 0.8),
+    (r"footpath|sidewalk|pavement", "Footpath Damage", "MEDIUM", 0.72),
+    (r"road.*(obstruct|block)|obstruct.*road", "Road Obstruction", "MEDIUM", 0.68),
+    (r"road\s*(is\s*)?(damag|broken|crack|bad|repair|hole)|broken\s*road|cracked\s*road", "Damaged Road", "MEDIUM", 0.75),
 
-    (r"water.*leak|leak.*water", "Water Leakage", "HIGH", 0.75),
-    (r"no water|water supply.*(stop|not)", "No Water Supply", "HIGH", 0.75),
-    (r"contaminat|dirty water|smell.*water", "Contaminated Water", "CRITICAL", 0.7),
-    (r"low (water )?pressure", "Low Water Pressure", "MEDIUM", 0.65),
+    (r"water.*leak|leak.*water|pipe.*leak|leak.*pipe|broken\s*(water\s*)?pipe", "Water Leakage", "HIGH", 0.82),
+    (r"no\s*water|water\s*supply.*(stop|not|cut|no)|water\s*shortage", "No Water Supply", "HIGH", 0.8),
+    (r"contaminat|dirty\s*water|smell.*water|polluted\s*water", "Contaminated Water", "CRITICAL", 0.78),
+    (r"low\s*(water\s*)?pressure", "Low Water Pressure", "MEDIUM", 0.7),
 
-    (r"sewage.*overflow|overflow.*sewage", "Sewage Overflow", "HIGH", 0.75),
-    (r"open manhole|manhole.*open", "Open Manhole", "CRITICAL", 0.8),
-    (r"block(ed)? drain|drain.*block", "Blocked Drain", "MEDIUM", 0.7),
-    (r"drainage", "Drainage Problem", "MEDIUM", 0.65),
+    (r"sewage.*overflow|overflow.*sewage|sewer.*overflow", "Sewage Overflow", "HIGH", 0.8),
+    (r"open\s*manhole|manhole.*open", "Open Manhole", "CRITICAL", 0.85),
+    (r"block(ed)?\s*drain|drain.*block|clog(ged)?\s*drain|drain.*clog", "Blocked Drain", "HIGH", 0.78),
+    (r"drainage|sewer|water\s*logg", "Drainage Problem", "MEDIUM", 0.72),
 
-    (r"garbage.*not.*collect|not.*collect.*garbage", "Garbage Not Collected", "MEDIUM", 0.75),
-    (r"illegal dump", "Illegal Dumping", "MEDIUM", 0.75),
-    (r"overflow.*(bin|garbage)|garbage bin.*overflow", "Overflowing Garbage Bin", "MEDIUM", 0.7),
+    (r"garbage.*not.*collect|not.*collect.*garbage|waste.*not.*collect", "Garbage Not Collected", "MEDIUM", 0.8),
+    (r"illegal\s*dump|garbage\s*dump|dumping\s*(garbage|waste|trash)|trash\s*dump", "Illegal Dumping", "MEDIUM", 0.8),
+    (r"overflow.*(bin|garbage)|garbage\s*bin.*overflow|garbage|trash|rubbish|solid\s*waste", "Overflowing Garbage Bin", "MEDIUM", 0.75),
 
-    
     # Electricity / Power Supply
-    (r"power outage|power cut|power cutoff|electricity.*(cut|outage|fail|interrupt)|no electricity|no power|blackout|बिजली", "Power Outage / Cutoff", "HIGH", 0.85),
-    (r"voltage fluctuat|voltage.*(high|low)|fluctuat.*voltage", "Voltage Fluctuation", "HIGH", 0.8),
-   (r"fallen power line|damaged power line|broken power line", "Damaged Power Line", "HIGH", 0.85),
-(r"transformer|feeder fault|electrical sparking|live wire|exposed wire", "Transformer / Feeder Fault", "HIGH", 0.85),
+    (r"power\s*(outage|cut|cutoff|fail)|electricity.*(cut|cutoff|outage|fail|interrupt|problem|issue)|no\s*(electricity|power)|blackout|बिजली", "Power Outage / Cutoff", "HIGH", 0.85),
+    (r"voltage\s*fluctuat|voltage.*(high|low)|fluctuat.*voltage", "Voltage Fluctuation", "HIGH", 0.8),
+    (r"fallen\s*power\s*line|damaged\s*power\s*line|broken\s*power\s*line", "Damaged Power Line", "HIGH", 0.85),
+    (r"transformer|feeder\s*fault|electrical\s*sparking|live\s*wire|exposed\s*wire", "Transformer / Feeder Fault", "HIGH", 0.85),
     # Street Lighting — only explicit public lighting complaints
-    (r"streetlight.*not work|street light.*not work|street lamp.*not work|lamp post.*not work", "Streetlight Not Working", "MEDIUM", 0.75),
-    (r"streetlight.*damag|street light.*damag|street lamp.*damag", "Damaged Streetlight", "MEDIUM", 0.7),
+    (r"streetlight.*not\s*work|street\s*light.*not\s*work|street\s*lamp.*not\s*work|lamp\s*post.*not\s*work", "Streetlight Not Working", "MEDIUM", 0.75),
+    (r"streetlight.*damag|street\s*light.*damag|street\s*lamp.*damag", "Damaged Streetlight", "MEDIUM", 0.7),
 
     (r"park.*maintenance|maintenance.*park", "Park Maintenance", "LOW", 0.65),
-    (r"fallen tree|tree.*fell|tree.*fallen", "Fallen Tree", "HIGH", 0.7),
+    (r"fallen\s*tree|tree.*fell|tree.*fallen", "Fallen Tree", "HIGH", 0.7),
     (r"overgrown", "Overgrown Vegetation", "LOW", 0.6),
 
-    (r"illegal construction", "Illegal Construction", "MEDIUM", 0.7),
-    (r"building violation", "Building Violation", "MEDIUM", 0.65),
+    (r"illegal\s*construction", "Illegal Construction", "MEDIUM", 0.7),
+    (r"building\s*violation", "Building Violation", "MEDIUM", 0.65),
 
     (r"mosquito", "Mosquito Infestation", "MEDIUM", 0.75),
-    (r"hygien", "Public Hygiene", "MEDIUM", 0.6),
-    (r"health hazard", "Public Health Hazard", "HIGH", 0.65),
+    (r"hygien", "Public Hygiene", "MEDIUM", 0.65),
+    (r"health\s*hazard", "Public Health Hazard", "HIGH", 0.68),
 ]
 
 

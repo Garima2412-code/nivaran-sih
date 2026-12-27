@@ -10,11 +10,18 @@ import {
   MessageSquare,
   Star,
   Image as ImageIcon,
+  Printer,
+  Download,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
 import Timeline from '../../components/common/Timeline';
 import { LoadingState } from '../../components/common/LoadingState';
-import { PriorityBadge, SlaRiskIndicator, StatusBadge } from '../../components/common/StatusBadge';
+import {
+  PriorityBadge,
+  SlaRiskIndicator,
+  StatusBadge,
+  ImageVerificationBadge,
+} from '../../components/common/StatusBadge';
 import FormField, { inputBaseClass } from '../../components/common/FormField';
 import LocationPickerMap from '../../components/citizen/LocationPickerMap';
 import { useAuth } from '../../hooks/useAuth';
@@ -31,6 +38,7 @@ import {
   GRIEVANCE_LIFECYCLE,
 } from '../../utils/grievanceHelpers';
 import { translateApiError } from '../../utils/i18n';
+import { exportSingleGrievancePdf } from '../../utils/pdfExport';
 import { pageTransition } from '../../utils/motion';
 
 export default function GrievanceDetailPage() {
@@ -42,9 +50,11 @@ export default function GrievanceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Staff update controls
+  // Staff / Department Head update controls
   const [nextStatus, setNextStatus] = useState('IN_PROGRESS');
   const [resolutionNote, setResolutionNote] = useState('');
+  const [progressRemark, setProgressRemark] = useState('');
+  const [actionsTaken, setActionsTaken] = useState('');
   const [updating, setUpdating] = useState(false);
   const [updatedStatusKey, setUpdatedStatusKey] = useState('');
   const [updateError, setUpdateError] = useState('');
@@ -66,6 +76,7 @@ export default function GrievanceDetailPage() {
           setError('');
           setNextStatus(data.status || 'SUBMITTED');
           setResolutionNote(data.resolutionNote || '');
+          setActionsTaken(data.actionsTaken || '');
         }
       })
       .catch((err) => {
@@ -85,9 +96,15 @@ export default function GrievanceDetailPage() {
     setUpdateError('');
     setUpdatedStatusKey('');
     try {
-      await updateGrievanceStatus(id, { status: nextStatus, resolutionNote });
+      await updateGrievanceStatus(id, {
+        status: nextStatus,
+        resolutionNote,
+        progressRemark,
+        actionsTaken,
+      });
       const refreshed = await getGrievanceById(id);
       setGrievance(refreshed);
+      setProgressRemark('');
       setUpdatedStatusKey(nextStatus);
     } catch (err) {
       setUpdateError(extractApiError(err, 'Failed to update grievance status.'));
@@ -102,7 +119,7 @@ export default function GrievanceDetailPage() {
     setFeedbackSuccess('');
 
     if (rating < 1 || rating > 5) {
-      setFeedbackError('Please select a rating from 1 to 5 stars.');
+      setFeedbackError(t('citizen.detail.feedbackSelectRatingError'));
       return;
     }
 
@@ -113,9 +130,9 @@ export default function GrievanceDetailPage() {
         comment: feedbackComment,
       });
       setGrievance((prev) => (prev ? { ...prev, feedback: res.feedback } : prev));
-      setFeedbackSuccess('Thank you! Your feedback has been recorded.');
+      setFeedbackSuccess(t('citizen.detail.feedbackSuccessMsg'));
     } catch (err) {
-      setFeedbackError(extractApiError(err, 'Failed to submit feedback.'));
+      setFeedbackError(extractApiError(err, t('citizen.detail.feedbackSubmitFailed')));
     } finally {
       setSubmittingFeedback(false);
     }
@@ -126,13 +143,18 @@ export default function GrievanceDetailPage() {
     Boolean(grievance?.citizen) &&
     String(grievance.citizen._id || grievance.citizen) === String(user._id);
 
-  const backLink = isStaff ? '/staff/grievances' : '/citizen/grievances';
+  const backLink =
+    user?.role === 'department_head'
+      ? '/department/complaints'
+      : isStaff
+      ? '/staff/grievances'
+      : '/citizen/grievances';
   const translatedError = translateApiError(error, language);
   const translatedUpdateError = translateApiError(updateError, language);
 
   return (
     <motion.div {...pageTransition} className="space-y-8">
-      <div>
+      <div className="no-print flex items-center justify-between gap-4">
         <Link
           to={backLink}
           className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#585751] hover:text-[#242725] transition-colors"
@@ -140,6 +162,29 @@ export default function GrievanceDetailPage() {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{t('citizen.detail.backLink')}</span>
         </Link>
+
+        {grievance && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print</span>
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => exportSingleGrievancePdf(grievance)}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download PDF</span>
+            </Button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -196,10 +241,10 @@ export default function GrievanceDetailPage() {
             </div>
             <div className="p-4">
   <p className="text-[11px] uppercase tracking-[0.1em] text-[#77766F] font-semibold">
-    Assigned Officer
+    {t('citizen.detail.assignedOfficerLabel')}
   </p>
   <p className="text-sm font-medium text-[#713B3B] mt-1">
-    {grievance.assignedTo?.name || 'Not yet assigned'}
+    {grievance.assignedTo?.name || t('citizen.detail.notYetAssigned')}
   </p>
 </div>
             <div className="p-4">
@@ -240,30 +285,156 @@ export default function GrievanceDetailPage() {
                   <div className="flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-[#713B3B]" />
                     <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                      Attached Photograph
+                      {t('citizen.detail.attachedPhotoHeading')}
                     </h2>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4">
                     {grievance.attachments.map((att, idx) => (
-                      <a
+                      <div
                         key={att.filename || idx}
-                        href={att.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block border border-[#D6CFC2] bg-[#FFFFFF] overflow-hidden group"
+                        className="border border-[#D6CFC2] bg-[#FFFFFF] overflow-hidden"
                       >
-                        <img
-                          src={att.url}
-                          alt={att.originalName || `Grievance evidence ${idx + 1}`}
-                          className="w-full h-48 object-cover group-hover:opacity-95 transition-opacity"
-                        />
-                        <div className="px-3 py-2 text-[11px] font-mono text-[#585751] flex items-center justify-between gap-2 border-t border-[#E8E3D9]">
-                          <span className="truncate">{att.originalName || att.filename}</span>
-                          <span className="shrink-0 text-[#713B3B] group-hover:underline">
-                            Open
-                          </span>
-                        </div>
-                      </a>
+                        <a
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block group"
+                        >
+                          <img
+                            src={att.url}
+                            alt={att.originalName || `${t('citizen.detail.attachedPhotoHeading')} ${idx + 1}`}
+                            className="w-full h-56 object-cover group-hover:opacity-95 transition-opacity"
+                          />
+                          <div className="px-3 py-2 text-[11px] font-mono text-[#585751] flex items-center justify-between gap-2 border-t border-[#E8E3D9]">
+                            <span className="truncate">{att.originalName || att.filename}</span>
+                            <span className="shrink-0 text-[#713B3B] group-hover:underline">
+                              {t('citizen.detail.openPhoto')}
+                            </span>
+                          </div>
+                        </a>
+
+                        {isStaff && att.verification && (
+                          <div className="border-t border-[#D6CFC2] bg-[#FAF8F4] p-4 space-y-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#585751]">
+                                AI Image Verification (Staff Review)
+                              </span>
+                              <ImageVerificationBadge status={att.verification.status} />
+                            </div>
+
+                            {att.verification.summary && (
+                              <p className="text-[#242725] font-medium">
+                                {att.verification.summary}
+                              </p>
+                            )}
+
+                            {Array.isArray(att.verification.reasons) &&
+                              att.verification.reasons.length > 0 && (
+                                <ul className="list-disc pl-4 space-y-1 text-[#713B3B]">
+                                  {att.verification.reasons.map((reason, rIdx) => (
+                                    <li key={rIdx}>{reason}</li>
+                                  ))}
+                                </ul>
+                              )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-[#E8E3D9]">
+                              {att.verification.relevance?.status && (
+                                <div>
+                                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77766F]">
+                                    Category Relevance
+                                  </p>
+                                  <p className="text-[#242725] mt-0.5 capitalize">
+                                    {att.verification.relevance.status.replace(/_/g, ' ')}
+                                    {typeof att.verification.relevance.confidence === 'number'
+                                      ? ` (${Math.round(att.verification.relevance.confidence * 100)}%)`
+                                      : ''}
+                                  </p>
+                                  {att.verification.relevance.detectedScene && (
+                                    <p className="text-[11px] text-[#585751] mt-0.5">
+                                      Scene: {att.verification.relevance.detectedScene}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+
+                              <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77766F]">
+                                  Duplicate Check
+                                </p>
+                                {att.verification.duplicate?.isDuplicate ? (
+                                  <p className="text-[#713B3B] font-medium mt-0.5">
+                                    Match found:{' '}
+                                    {att.verification.duplicate.matchedGrievanceRef ||
+                                      att.verification.duplicate.matchedGrievanceId}{' '}
+                                    ({Math.round((att.verification.duplicate.similarityScore || 0) * 100)}% similar)
+                                  </p>
+                                ) : (
+                                  <p className="text-[#585751] mt-0.5">
+                                    No perceptual duplicate found
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {att.verification.authenticity && (
+                              <div className="pt-2 border-t border-[#E8E3D9] space-y-1">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77766F]">
+                                  Authenticity Assessment (Uncertain Estimate)
+                                </p>
+                                <p className="text-[#242725]">
+                                  {att.verification.authenticity.note || 'No strong synthetic signals detected.'}
+                                </p>
+                                <p className="text-[11px] text-[#77766F] italic">
+                                  {att.verification.authenticity.disclaimer ||
+                                    'Automated authenticity checks are uncertain estimates, not definitive proof.'}
+                                </p>
+                              </div>
+                            )}
+
+                            {att.verification.metadata && (
+                              <div className="pt-2 border-t border-[#E8E3D9] space-y-1">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77766F]">
+                                  EXIF Metadata
+                                </p>
+                                {att.verification.metadata.hasExif ? (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-[#585751]">
+                                    {att.verification.metadata.captureDate && (
+                                      <span>Captured: {att.verification.metadata.captureDate}</span>
+                                    )}
+                                    {typeof att.verification.metadata.gps?.lat === 'number' &&
+                                      typeof att.verification.metadata.gps?.lng === 'number' && (
+                                        <span>
+                                          EXIF GPS: {att.verification.metadata.gps.lat},{' '}
+                                          {att.verification.metadata.gps.lng}
+                                        </span>
+                                      )}
+                                    {(att.verification.metadata.cameraMake ||
+                                      att.verification.metadata.cameraModel) && (
+                                      <span>
+                                        Device:{' '}
+                                        {[
+                                          att.verification.metadata.cameraMake,
+                                          att.verification.metadata.cameraModel,
+                                        ]
+                                          .filter(Boolean)
+                                          .join(' ')}
+                                      </span>
+                                    )}
+                                    {att.verification.metadata.software && (
+                                      <span>Software: {att.verification.metadata.software}</span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <p className="text-[11px] text-[#585751]">
+                                    {att.verification.metadata.note ||
+                                      'No EXIF metadata present (normal when stripped by browsers; not suspicious on its own).'}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </section>
@@ -277,7 +448,7 @@ export default function GrievanceDetailPage() {
                       <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-[#713B3B]" />
                         <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#585751]">
-                          Pinned Grievance Location
+                          {t('citizen.detail.pinnedLocationHeading')}
                         </h2>
                       </div>
                       <span className="text-xs font-mono text-[#585751]">
@@ -368,9 +539,39 @@ export default function GrievanceDetailPage() {
                 </section>
               )}
 
-              {/* Staff Status Update Panel */}
+              {/* Departmental Actions Taken & Progress Remarks */}
+              {(grievance.actionsTaken ||
+                (Array.isArray(grievance.progressRemarks) && grievance.progressRemarks.length > 0)) && (
+                <section className="border border-[#D6CFC2] bg-[#FAF8F4] p-6 space-y-4">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#713B3B]">
+                    Departmental Progress &amp; Actions Taken
+                  </h2>
+                  {grievance.actionsTaken && (
+                    <div className="bg-white border border-[#E8E3D9] p-3.5 text-sm text-[#242725]">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#77766F] mb-1">
+                        Actions Taken
+                      </p>
+                      <p>{grievance.actionsTaken}</p>
+                    </div>
+                  )}
+                  {Array.isArray(grievance.progressRemarks) && grievance.progressRemarks.length > 0 && (
+                    <ul className="divide-y divide-[#E8E3D9] border-t border-[#E8E3D9]">
+                      {grievance.progressRemarks.map((r, idx) => (
+                        <li key={r._id || idx} className="py-2.5 text-sm">
+                          <p className="text-[#242725]">{r.remark}</p>
+                          <p className="text-[11px] font-mono text-[#77766F] mt-0.5">
+                            {r.addedByName || 'Department Desk'} · {formatDateTime(r.addedAt, language)}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              {/* Staff / Department Head Status Update Panel */}
               {isStaff && (
-                <section className="border border-[#242725] bg-[#FAF8F4] p-6 space-y-4">
+                <section className="no-print border border-[#242725] bg-[#FAF8F4] p-6 space-y-4">
                   <h2 className="font-heading text-base font-semibold text-[#242725]">
                     {t('citizen.detail.staffActionHeading')}
                   </h2>
@@ -407,6 +608,36 @@ export default function GrievanceDetailPage() {
                           </option>
                         ))}
                       </select>
+                    </FormField>
+
+                    <FormField
+                      id="staff-remark"
+                      label="Progress Remark"
+                      hint="Add a field inspection or progress update visible on the complaint record."
+                    >
+                      <input
+                        id="staff-remark"
+                        type="text"
+                        value={progressRemark}
+                        onChange={(e) => setProgressRemark(e.target.value)}
+                        placeholder="e.g. Field crew dispatched to inspect site..."
+                        className={inputBaseClass}
+                      />
+                    </FormField>
+
+                    <FormField
+                      id="staff-actions-taken"
+                      label="Actions Taken"
+                      hint="Record remedial actions performed by the department."
+                    >
+                      <textarea
+                        id="staff-actions-taken"
+                        rows={2}
+                        value={actionsTaken}
+                        onChange={(e) => setActionsTaken(e.target.value)}
+                        placeholder="e.g. Cleared blocked waste pile and scheduled daily pickup."
+                        className={inputBaseClass}
+                      />
                     </FormField>
 
                     <FormField
@@ -477,14 +708,16 @@ export default function GrievanceDetailPage() {
                       )}
                       {grievance.feedback.submittedAt && (
                         <p className="text-[11px] font-mono text-[#77766F]">
-                          Submitted on {formatDateTime(grievance.feedback.submittedAt, language)}
+                          {t('citizen.detail.feedbackSubmittedOn', {
+                            date: formatDateTime(grievance.feedback.submittedAt, language),
+                          })}
                         </p>
                       )}
                     </div>
                   ) : !isStaff && isOwner ? (
                     <form onSubmit={handleFeedbackSubmit} className="space-y-4">
                       <p className="text-xs text-[#585751]">
-                        How satisfied are you with the resolution of this grievance?
+                        {t('citizen.detail.feedbackPrompt')}
                       </p>
 
                       {feedbackError && (
@@ -499,9 +732,9 @@ export default function GrievanceDetailPage() {
 
                       <div>
                         <span className="block text-xs font-medium text-[#242725] mb-2">
-                          Rating <span className="text-[#713B3B]">*</span>
+                          {t('citizen.detail.feedbackRatingLabel')} <span className="text-[#713B3B]">*</span>
                         </span>
-                        <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Star rating">
+                        <div className="flex items-center gap-1.5" role="radiogroup" aria-label={t('citizen.detail.feedbackRatingLabel')}>
                           {[1, 2, 3, 4, 5].map((star) => {
                             const active = star <= (hoverRating || rating);
                             return (
@@ -511,7 +744,7 @@ export default function GrievanceDetailPage() {
                                 onClick={() => setRating(star)}
                                 onMouseEnter={() => setHoverRating(star)}
                                 onMouseLeave={() => setHoverRating(0)}
-                                aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                                aria-label={`${star} / 5`}
                                 aria-checked={rating === star}
                                 role="radio"
                                 className="p-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#713B3B]"
@@ -536,8 +769,8 @@ export default function GrievanceDetailPage() {
 
                       <FormField
                         id="citizen-feedback-comment"
-                        label="Comments (Optional)"
-                        hint="Share any additional feedback about the resolution quality or timeline."
+                        label={t('citizen.detail.feedbackCommentLabel')}
+                        hint={t('citizen.detail.feedbackCommentHint')}
                       >
                         <textarea
                           id="citizen-feedback-comment"
@@ -545,7 +778,7 @@ export default function GrievanceDetailPage() {
                           maxLength={1000}
                           value={feedbackComment}
                           onChange={(e) => setFeedbackComment(e.target.value)}
-                          placeholder="Write your feedback here..."
+                          placeholder={t('citizen.detail.feedbackCommentPlaceholder')}
                           className={inputBaseClass}
                         />
                       </FormField>
@@ -556,12 +789,14 @@ export default function GrievanceDetailPage() {
                         size="md"
                         loading={submittingFeedback}
                       >
-                        {submittingFeedback ? 'Submitting Feedback...' : 'Submit Feedback'}
+                        {submittingFeedback
+                          ? t('citizen.detail.feedbackSubmittingBtn')
+                          : t('citizen.detail.feedbackSubmitBtn')}
                       </Button>
                     </form>
                   ) : (
                     <p className="text-xs text-[#585751]">
-                      No citizen feedback has been submitted for this resolved grievance yet.
+                      {t('citizen.detail.feedbackNoneYet')}
                     </p>
                   )}
                 </section>

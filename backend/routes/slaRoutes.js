@@ -4,7 +4,7 @@ const { protect, authorizeRoles } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.get("/at-risk", protect, authorizeRoles("officer", "admin"), getAtRiskGrievances);
+router.get("/at-risk", protect, authorizeRoles("officer", "admin", "department_head"), getAtRiskGrievances);
 router.post("/recalculate", protect, authorizeRoles("admin"), triggerRecalculation);
 
 module.exports = router;

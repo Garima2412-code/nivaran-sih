@@ -12,6 +12,18 @@ import { formatDate } from '../../utils/grievanceHelpers';
 import { translateApiError } from '../../utils/i18n';
 import { pageTransition } from '../../utils/motion';
 
+const DEPARTMENT_CATEGORIES = [
+  'Water Supply',
+  'Electricity / Power Supply',
+  'Drainage / Sewerage',
+  'Roads',
+  'Waste Management',
+  'Street Lighting',
+  'Public Health',
+  'Parks and Horticulture',
+  'Building and Town Planning',
+];
+
 export default function StaffDepartmentsPage() {
   const { isAdmin } = useAuth();
   const { language, t } = useLanguage();
@@ -21,7 +33,8 @@ export default function StaffDepartmentsPage() {
 
   // Admin Create Department Form
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(DEPARTMENT_CATEGORIES[0]);
+  const [customCategory, setCustomCategory] = useState('');
   const [slaHours, setSlaHours] = useState('72');
   const [contactEmail, setContactEmail] = useState('');
   const [creating, setCreating] = useState(false);
@@ -66,7 +79,8 @@ export default function StaffDepartmentsPage() {
     setCreateErrorKey('');
     setCreateApiError('');
     setCreatedDeptName('');
-    if (!name.trim() || !category.trim()) {
+    const effectiveCategory = category === '__custom__' ? customCategory.trim() : category.trim();
+    if (!name.trim() || !effectiveCategory) {
       setCreateErrorKey('staff.departments.requiredError');
       return;
     }
@@ -74,10 +88,11 @@ export default function StaffDepartmentsPage() {
     setCreating(true);
     try {
       const createdName = name.trim();
-      await createDepartment({ name, category, slaHours, contactEmail });
+      await createDepartment({ name, category: effectiveCategory, slaHours, contactEmail });
       setCreatedDeptName(createdName);
       setName('');
-      setCategory('');
+      setCategory(DEPARTMENT_CATEGORIES[0]);
+      setCustomCategory('');
       setSlaHours('72');
       setContactEmail('');
       await loadDepartments();
@@ -195,14 +210,29 @@ export default function StaffDepartmentsPage() {
               </FormField>
 
               <FormField id="dept-category" label={t('staff.departments.categoryLabel')} required>
-                <input
+                <select
                   id="dept-category"
-                  type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder={t('staff.departments.categoryPlaceholder')}
                   className={inputBaseClass}
-                />
+                >
+                  {DEPARTMENT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                  <option value="__custom__">Other (Custom Category)</option>
+                </select>
+                {category === '__custom__' && (
+                  <input
+                    id="dept-category-custom"
+                    type="text"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                    placeholder={t('staff.departments.categoryPlaceholder')}
+                    className={`${inputBaseClass} mt-2`}
+                  />
+                )}
               </FormField>
 
               <FormField id="dept-sla" label={t('staff.departments.slaLabel')}>

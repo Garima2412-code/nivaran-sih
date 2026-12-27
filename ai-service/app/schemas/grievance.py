@@ -202,6 +202,72 @@ class TranscribeResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# /api/ai/verify-image
+# ---------------------------------------------------------------------------
+
+class ExistingImageHash(BaseModel):
+    grievance_id: str
+    grievance_ref: Optional[str] = None
+    image_hash: str
+    file_hash: Optional[str] = None
+
+
+class ImageRelevanceResult(BaseModel):
+    status: str  # "relevant" | "uncertain" | "potentially_irrelevant"
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    reason: str
+    detected_scene: Optional[str] = None
+
+
+class ImageDuplicateResult(BaseModel):
+    is_duplicate: bool
+    matched_grievance_id: Optional[str] = None
+    matched_grievance_ref: Optional[str] = None
+    similarity_score: float = Field(0.0, ge=0.0, le=1.0)
+    hamming_distance: Optional[int] = None
+    image_hash: str
+    file_hash: str
+
+
+class ImageAuthenticityResult(BaseModel):
+    assessment: str  # "no_strong_signals" | "uncertain_signals" | "possible_synthetic_signals"
+    is_uncertain: bool = True
+    disclaimer: str
+    note: str
+    signals: List[str] = Field(default_factory=list)
+
+
+class ImageGpsMetadata(BaseModel):
+    lat: float
+    lng: float
+
+
+class ImageMetadataResult(BaseModel):
+    has_exif: bool
+    capture_date: Optional[str] = None
+    gps: Optional[ImageGpsMetadata] = None
+    camera_make: Optional[str] = None
+    camera_model: Optional[str] = None
+    software: Optional[str] = None
+    width: Optional[int] = None
+    height: Optional[int] = None
+    format: Optional[str] = None
+    note: str
+
+
+class ImageVerifyResponse(BaseModel):
+    status: str  # "Verified" | "Needs Review" | "Potentially Irrelevant"
+    summary: str
+    reasons: List[str] = Field(default_factory=list)
+    relevance: ImageRelevanceResult
+    duplicate: ImageDuplicateResult
+    authenticity: ImageAuthenticityResult
+    metadata: ImageMetadataResult
+    engine_used: str
+    checked_at: str
+
+
+# ---------------------------------------------------------------------------
 # Misc
 # ---------------------------------------------------------------------------
 
