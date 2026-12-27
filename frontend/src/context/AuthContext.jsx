@@ -71,7 +71,12 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: Boolean(user),
       role: user?.role || null,
-      isStaff: user?.role === 'officer' || user?.role === 'admin',
+      isCitizen: user?.role === 'citizen',
+      isDepartmentHead: user?.role === 'department_head',
+      isStaff:
+        user?.role === 'officer' ||
+        user?.role === 'admin' ||
+        user?.role === 'department_head',
       isAdmin: user?.role === 'admin',
       sessionNotice,
       clearNotice,

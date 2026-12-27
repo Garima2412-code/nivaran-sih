@@ -6,6 +6,7 @@ const {
   getGrievanceById,
   getAllGrievances,
   updateGrievanceStatus,
+  addGrievanceRemark,
   assignGrievance,
   transcribeGrievanceAudio,
   submitGrievanceFeedback,
@@ -42,7 +43,7 @@ router.post(
   createGrievance
 );
 router.get("/my", protect, getMyGrievances);
-router.get("/", protect, authorizeRoles("officer", "admin"), getAllGrievances);
+router.get("/", protect, authorizeRoles("officer", "admin", "department_head"), getAllGrievances);
 
 router.post(
   "/:id/feedback",
@@ -52,10 +53,19 @@ router.post(
   submitGrievanceFeedback
 );
 
+router.post(
+  "/:id/remarks",
+  protect,
+  authorizeRoles("officer", "admin", "department_head"),
+  getGrievanceValidator,
+  validateRequest,
+  addGrievanceRemark
+);
+
 router.patch(
   "/:id/status",
   protect,
-  authorizeRoles("officer", "admin"),
+  authorizeRoles("officer", "admin", "department_head"),
   updateStatusValidator,
   validateRequest,
   updateGrievanceStatus
@@ -64,7 +74,7 @@ router.patch(
 router.patch(
   "/:id/assign",
   protect,
-  authorizeRoles("officer", "admin"),
+  authorizeRoles("admin"),
   assignGrievanceValidator,
   validateRequest,
   assignGrievance

@@ -12,6 +12,14 @@ import {
   Menu,
   X,
   ArrowLeft,
+  UserCheck,
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  BarChart3,
+  MapPin,
+  Newspaper,
+  User,
 } from 'lucide-react';
 import BrandMark from '../components/common/BrandMark';
 import LanguageSelector from '../components/common/LanguageSelector';
@@ -22,7 +30,7 @@ import { useCitizenNotifications } from '../context/NotificationContext';
 import { EDITORIAL_EASE } from '../utils/motion';
 
 export default function WorkspaceLayout() {
-  const { user, isStaff, logout } = useAuth();
+  const { user, isAdmin, isDepartmentHead, logout } = useAuth();
   const { t } = useLanguage();
   const { unreadCount } = useCitizenNotifications();
   const navigate = useNavigate();
@@ -40,14 +48,37 @@ export default function WorkspaceLayout() {
     },
   ];
 
-  const staffLinks = [
+  const adminLinks = [
     { to: '/staff', label: t('workspace.staffLinks.commandCenter'), icon: LayoutDashboard, end: true },
     { to: '/staff/grievances', label: t('workspace.staffLinks.allGrievances'), icon: ClipboardList },
     { to: '/staff/departments', label: t('workspace.staffLinks.departments'), icon: Building2 },
+    { to: '/staff/department-heads', label: 'Department Heads', icon: UserCheck },
   ];
 
-  const navLinks = isStaff ? staffLinks : citizenLinks;
-  const roleLabel = user?.role ? t(`common.roles.${user.role}`) : '';
+  const departmentHeadLinks = [
+    { to: '/department', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/department/complaints', label: 'My Dept Complaints', icon: ClipboardList },
+    { to: '/department/pending', label: 'Pending Complaints', icon: Clock },
+    { to: '/department/high-priority', label: 'High Priority', icon: AlertTriangle },
+    { to: '/department/resolved', label: 'Resolved Complaints', icon: CheckCircle2 },
+    { to: '/department/analytics', label: 'Department Analytics', icon: BarChart3 },
+    { to: '/department/map', label: 'Location Map', icon: MapPin },
+    { to: '/department/updates', label: 'Government Updates', icon: Newspaper },
+    { to: '/department/notifications', label: 'Notifications', icon: Bell },
+    { to: '/department/profile', label: 'Profile', icon: User },
+  ];
+
+  const navLinks = isDepartmentHead
+    ? departmentHeadLinks
+    : isAdmin || user?.role === 'officer'
+    ? adminLinks
+    : citizenLinks;
+  const roleLabel =
+    user?.role === 'department_head'
+      ? 'Department Head'
+      : user?.role
+      ? t(`common.roles.${user.role}`)
+      : '';
 
   const handleLogout = () => {
     logout();
@@ -99,7 +130,7 @@ export default function WorkspaceLayout() {
   return (
     <div className="min-h-screen bg-[#F6F3EC] text-[#242725] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 bg-[#242725] text-[#F6F3EC] flex-col justify-between border-r border-[#3A3E3B] sticky top-0 h-screen">
+      <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 bg-[#242725] text-[#F6F3EC] flex-col justify-between border-r border-[#3A3E3B] sticky top-0 h-screen">
         <div>
           <div className="px-5 h-16 flex items-center border-b border-white/15">
             <Link to="/" aria-label={t('common.homeAria')}>
@@ -146,13 +177,13 @@ export default function WorkspaceLayout() {
       </aside>
 
       {/* Mobile Top Bar */}
-      <header className="lg:hidden sticky top-0 z-40 bg-[#242725] text-[#F6F3EC] border-b border-white/15">
+      <header className="no-print lg:hidden sticky top-0 z-40 bg-[#242725] text-[#F6F3EC] border-b border-white/15">
         <div className="px-4 h-14 flex items-center justify-between">
           <Link to="/" aria-label={t('common.homeAria')}>
             <BrandMark inverted compact />
           </Link>
           <div className="flex items-center gap-3">
-            {!isStaff && <NotificationBellDropdown variant="dark" />}
+            {user?.role === 'citizen' && <NotificationBellDropdown variant="dark" />}
             <span className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#A68B59]">
               {roleLabel}
             </span>
@@ -212,7 +243,7 @@ export default function WorkspaceLayout() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0">
-        {!isStaff && (
+        {user?.role === 'citizen' && (
           <div className="hidden lg:flex items-center justify-end px-8 pt-5 pb-1 max-w-6xl mx-auto">
             <NotificationBellDropdown variant="light" />
           </div>

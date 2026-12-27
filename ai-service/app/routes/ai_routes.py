@@ -1,6 +1,7 @@
+import json
 import logging
 
-from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 
 from app.schemas.grievance import (
     GrievanceAnalyzeRequest,
@@ -16,6 +17,8 @@ from app.schemas.grievance import (
     LanguageDetectRequest,
     LanguageDetectResponse,
     TranscribeResponse,
+    ExistingImageHash,
+    ImageVerifyResponse,
 )
 
 from app.services.grievance_analyzer import analyze_grievance
@@ -25,6 +28,7 @@ from app.services.clustering_service import cluster_complaints
 from app.services.sla_predictor import predict_sla_risk
 from app.services.language_service import detect_language, language_name
 from app.services.transcription_service import transcribe_audio
+from app.services.image_verifier import verify_grievance_image
 
 logger = logging.getLogger("jansahay.routes")
 
@@ -175,4 +179,43 @@ async def transcribe_route(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=500,
             detail=f"Internal transcription error: {exc}",
+        )
+
+
+@router.post("/verify-image", response_model=ImageVerifyResponse)
+async def verify_image_route(
+    file: UploadFile = File(...),
+    category: str = Form("Uncategorized"),
+    description: str = Form(""),
+    existing_hashes: str = Form("[]"),
+):
+    """Verify an uploaded grievance image for category relevance,
+    perceptual duplicates, uncertain authenticity signals, and EXIF metadata.
+    Never blocks grievance submission.
+    """
+    try:
+        parsed_hashes = []
+        if existing_hashes:
+            try:
+                raw_list = json.loads(existing_hashes)
+                if isinstance(raw_list, list):
+                    parsed_hashes = [ExistingImageHash(**item) for item in raw_list]
+            except Exception as parse_exc:  # noqa: BLE001
+                logger.warning("Ignoring malformed existing_hashes payload: %s", parse_exc)
+
+        return await verify_grievance_image(
+            file=file,
+            category=category,
+            description=description,
+            existing_hashes=parsed_hashes,
+        )
+    except ValueError as val_exc:
+        raise HTTPException(status_code=422, detail=str(val_exc))
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Unexpected error in /verify-image")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Internal image-verification error: {exc}",
         )

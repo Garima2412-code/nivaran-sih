@@ -11,7 +11,12 @@ export default function ProtectedRoute({ allowedRoles = null, children }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const fallback = user.role === 'citizen' ? '/citizen' : '/staff';
+    const fallback =
+      user.role === 'citizen'
+        ? '/citizen'
+        : user.role === 'department_head'
+        ? '/department'
+        : '/staff';
     return <Navigate to={fallback} replace />;
   }
 

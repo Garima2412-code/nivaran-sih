@@ -40,6 +40,12 @@ app.use("/api/users", userRoutes);
 const slaRoutes = require("./routes/slaRoutes");
 app.use("/api/grievances-sla", slaRoutes);
 
+const notificationRoutes = require("./routes/notificationRoutes");
+app.use("/api/notifications", notificationRoutes);
+
+const newsRoutes = require("./routes/newsRoutes");
+app.use("/api/news", newsRoutes);
+
 // ---------- Health check ----------
 app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "grievance-backend" });

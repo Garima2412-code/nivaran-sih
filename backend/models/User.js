@@ -22,13 +22,13 @@ const userSchema = new mongoose.Schema(
         },
         role: {
             type: String,
-            enum: ["citizen", "officer", "admin"],
+            enum: ["citizen", "officer", "admin", "department_head"],
             default: "citizen",
         },
         department: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Department",
-            default: null, // only relevant for officers
+            default: null, // required for department_head (and legacy officer)
         },
     },
     { timestamps: true }

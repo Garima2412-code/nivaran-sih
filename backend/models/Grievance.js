@@ -66,10 +66,34 @@ const grievanceSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    aiSuggestedDepartment: {
+      type: String,
+      default: "",
+    },
+    aiSuggestedAction: {
+      type: String,
+      default: "",
+    },
+    severity: {
+      type: String,
+      default: "",
+    },
     resolutionNote: {
       type: String,
       default: "",
     },
+    actionsTaken: {
+      type: String,
+      default: "",
+    },
+    progressRemarks: [
+      {
+        remark: { type: String, required: true, trim: true },
+        addedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        addedByName: { type: String, default: "" },
+        addedAt: { type: Date, default: Date.now },
+      },
+    ],
     attachments: [
       {
         url: { type: String, required: true },
@@ -78,6 +102,54 @@ const grievanceSchema = new mongoose.Schema(
         mimetype: { type: String, required: true },
         size: { type: Number, required: true },
         uploadedAt: { type: Date, default: Date.now },
+        imageHash: { type: String, default: "" },
+        fileHash: { type: String, default: "" },
+        verification: {
+          status: {
+            type: String,
+            enum: ["Verified", "Needs Review", "Potentially Irrelevant", "Unverified"],
+            default: "Unverified",
+          },
+          summary: { type: String, default: "" },
+          reasons: [{ type: String }],
+          relevance: {
+            status: { type: String, default: "" },
+            confidence: { type: Number, default: 0 },
+            reason: { type: String, default: "" },
+            detectedScene: { type: String, default: null },
+          },
+          duplicate: {
+            isDuplicate: { type: Boolean, default: false },
+            matchedGrievanceId: { type: String, default: null },
+            matchedGrievanceRef: { type: String, default: null },
+            similarityScore: { type: Number, default: 0 },
+            hammingDistance: { type: Number, default: null },
+          },
+          authenticity: {
+            assessment: { type: String, default: "" },
+            isUncertain: { type: Boolean, default: true },
+            disclaimer: { type: String, default: "" },
+            note: { type: String, default: "" },
+            signals: [{ type: String }],
+          },
+          metadata: {
+            hasExif: { type: Boolean, default: false },
+            captureDate: { type: String, default: null },
+            gps: {
+              lat: { type: Number, default: null },
+              lng: { type: Number, default: null },
+            },
+            cameraMake: { type: String, default: null },
+            cameraModel: { type: String, default: null },
+            software: { type: String, default: null },
+            width: { type: Number, default: null },
+            height: { type: Number, default: null },
+            format: { type: String, default: null },
+            note: { type: String, default: "" },
+          },
+          engineUsed: { type: String, default: "" },
+          checkedAt: { type: Date, default: null },
+        },
       },
     ],
     feedback: {
@@ -93,6 +165,7 @@ const grievanceSchema = new mongoose.Schema(
     statusHistory: [
       {
         status: { type: String },
+        note: { type: String, default: "" },
         changedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
         changedAt: { type: Date, default: Date.now },
       },

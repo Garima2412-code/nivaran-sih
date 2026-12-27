@@ -146,6 +146,7 @@ export default function LodgeGrievancePage() {
 
     try {
       const aiResult = await analyzeGrievancePreview({
+        title,
         description,
         location: {
           address,
